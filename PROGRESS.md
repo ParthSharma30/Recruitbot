@@ -217,3 +217,26 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**
 - `config/hypotheses.yaml` must be reviewed and frozen by the research team before data collection.
 - `participants.csv` needs a `jd_file` column (not in the spec's list) — please confirm this matches the planned study protocol.
+
+---
+
+## Phase P10 — Study tools: assignment, rating packets, annotation export/import, SUS form, consent banner
+
+**Built**
+- `eval/study_tools.py` subcommands: `assign` (shuffle with `global_seed` = 12345, balanced alternation), `make-rating-packets` (blinded file IDs, shuffled, split into packets; DOCX metadata cleared; PDFs flagged for a manual metadata check; key written to `KEY_do_not_share/`), `make-answer-packets` (blinded answers without participant/condition/session; separate key), `export-for-annotation` (parser text → `ner_gold/texts/`, Label Studio tasks + labelling config, doccano JSONL), `import-annotations` (Label Studio JSON or doccano JSONL → `ner_gold/{annotator}/{doc_id}.jsonl`, labels and offsets validated).
+- SUS questionnaire and consent screen with the NOT APPROVED banner were built in P8 (frontend study mode) and the SUS endpoint in P7.
+
+**Test results**
+- `test_p10_study_tools.py` → **7 passed** (seeded + balanced assignment, determinism, blinded packets contain no participant IDs or phases, DOCX author cleared, answer packets hide condition/session, Label Studio and doccano import round trips, invalid labels/offsets rejected, every subcommand exits 2 on missing input, export with the real parser).
+
+**Dry run (2026-10-06, synthetic inputs in a temp folder, CLI as a researcher would use it)**
+1. `assign` on 8 participants → 4 treatment / 4 control, identical on rerun.
+2. `make-rating-packets --packets 2` on 3 participants → 6 blinded PDFs (`R175f0cd2.pdf`, …) in 2 packets, rating template, instructions, anonymization notes (PDF metadata to check), key in `KEY_do_not_share/rating_key.csv`.
+3. `make-answer-packets` → `answers_for_raters.csv` (answer_id, question, answer + empty rating columns) and a separate key.
+4. `export-for-annotation` on a synthetic resume → `ner_gold/texts/synthetic_r1.txt`, `label_studio_tasks.json`, `label_studio_config.xml`, `doccano.jsonl`.
+5. `import-annotations` of a doccano export (Infosys/ORG, Python/SKILL, B.Tech/DEGREE) → `ner_gold/synthetic_annotator_a/synthetic_r1.jsonl` with validated offsets.
+6. **Bug found by the dry run:** a non-existent `--sessions-dir` raised a raw `FileNotFoundError` traceback (exit 1). Fixed: every subcommand checks its inputs and exits 2 with "ERROR (missing evaluation data): …"; regression test added for all subcommands.
+
+**Open questions**: none.
+
+**Deviations introduced**: none beyond B-Eval-1 (rating key format).
