@@ -1,0 +1,16 @@
+You are an expert interview coach. Write an ideal model answer to the interview question below, as a strong candidate for this job would give it in a spoken interview.
+
+QUESTION ({{ pool }}): {{ question }}
+{% if clauses %}Job requirements this question targets:
+{% for c in clauses %}- {{ c }}
+{% endfor %}{% endif %}
+Requirements for the model answer:
+- Include at least 3 quantified details written with digits (for example percentages like 30%, amounts like $50k, multipliers like 3x, or counts followed by a unit such as 12 users or 4 engineers).
+- Use confident, direct language with no hedging words (avoid words such as maybe, perhaps, probably, might, could, I think, kind of, roughly, approximately, usually, generally).
+- Keep it under 220 words. The numbers are illustrative: this is a model answer, not the candidate's history.
+{% if star %}- Structure it with all four STAR components.
+
+Output ONLY a JSON object: {"situation": "<...>", "task": "<...>", "action": "<...>", "result": "<...>"}
+{% else %}
+Output ONLY a JSON object: {"reference_answer": "<the model answer>"}
+{% endif %}

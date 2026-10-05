@@ -193,12 +193,12 @@ class FeedbackResult(_Model):
     star_spans: StarSpans
     star_validation_flags: dict[str, str]
     star_extraction_valid: bool  # addition: False if the LLM output never validated
-    SCS: float
-    D_str: float
+    SCS: float | None  # None when STAR extraction failed (never guessed); see B-Feedback-1
+    D_str: float | None
     D_rel: float
     D_spc: float
     D_con: float
-    D_comp: float
+    D_comp: float | None
     unclipped: dict[str, float]  # spec 10.2: unclipped D_str, D_rel, D_spc, D_con
     n_metric: int
     n_hedge: int

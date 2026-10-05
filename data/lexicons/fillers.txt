@@ -1,0 +1,15 @@
+# Filler lexicon (spec 10.2), matched together with the hedge lexicon (longest first, non-overlapping).
+um
+umm
+uh
+uhm
+erm
+er
+hmm
+mhm
+you know
+i mean
+so yeah
+and stuff
+or something
+or whatever

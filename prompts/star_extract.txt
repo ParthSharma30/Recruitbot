@@ -1,0 +1,17 @@
+You analyse interview answers using the STAR method (Situation, Task, Action, Result).
+
+From the candidate's ANSWER below, copy the part that describes each STAR component.
+Rules:
+- Each value must be copied EXACTLY, word for word, from the answer (a contiguous excerpt). Do not paraphrase, summarise, correct, or add words.
+- If a component is not present in the answer, use an empty string "".
+- Situation: the context or background. Task: the goal or responsibility the candidate had. Action: what the candidate personally did. Result: the outcome or impact.
+
+QUESTION: {{ question }}
+
+ANSWER:
+<<<
+{{ answer }}
+>>>
+
+Output ONLY a JSON object with exactly these keys:
+{"situation": "", "task": "", "action": "", "result": ""}

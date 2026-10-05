@@ -192,3 +192,22 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### B-Interview-8. Integration test size
 - **Implemented:** the real-Ollama integration test uses reduced pool sizes (1/1/1) and 3 main questions so it finishes in about a minute on the test machine. The unit tests drive the full-size configuration (8 main questions).
+
+### B-Feedback-1. STAR extraction failure
+- **Implemented:** if the STAR-extraction output never validates (JSON/schema) after the retries, `star_extraction_valid = false`, all flags are `extraction_failed`, and `SCS`, `D_str` and `D_comp` are `null` (not 0): a structure score is never guessed. The other dimensions are still computed. Analyses must filter on `star_extraction_valid`.
+- **Flags:** each component is flagged `verbatim`, `empty`, `non_verbatim_rejected` (spec), or `extraction_failed`.
+
+### B-Feedback-2. Empty answers
+- **Implemented:** when `n_tokens == 0`: `D_con = 1` and the answer is flagged empty (spec); STAR extraction is skipped (all spans empty, SCS = 0); the raw `D_rel` is set to 0 because an empty string has no meaning to compare (it is then clipped to 1).
+
+### B-Feedback-3. Reference answer validation
+- **Implemented:** the reference must contain ≥ 3 quantified details (the system's own metric regex) and no hedges (the 47-entry lexicon); for behavioral questions the model returns the four STAR parts as separate JSON fields, which must all be non-empty and are joined in S-T-A-R order. Otherwise it is retried; after the retries `reference_answer = null` and no BERTScore is computed. The prompt states that the reference's numbers are illustrative (it is a model answer, not the candidate's history).
+
+### B-Feedback-4. BERTScore implementation
+- **Implemented:** a cached `bert_score.BERTScorer(model_type="roberta-large", lang="en", rescale_with_baseline=False, idf=False)`, whose F1 equals `bert_score.score(...)[2]` for the same pair (tested to 1e-6), so the 1.4 GB model is not reloaded per answer. BERTScore is reported as "semantic similarity to the reference answer".
+
+### B-Feedback-5. Explanation number check
+- **Implemented:** scores are passed to the explanation prompt rounded to one decimal. Every number in the explanation (regex `\d+(\.\d+)?`) must equal, numerically, a number that appears in the rendered prompt (scores, counts, the 1–10 scale, the answer's own numbers). The explanation must also have 2–4 sentences. After the retries the deterministic template `prompts/feedback_explain_fallback.jinja` is used (`explanation_source = "template"`).
+
+### B-Feedback-6. Lexicon tokenization
+- **Implemented:** hedges/fillers are matched on lower-cased `[a-z0-9']+` tokens (curly apostrophes normalized) using a global longest-first, non-overlapping pass over both lexicons together.

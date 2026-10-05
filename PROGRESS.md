@@ -128,3 +128,21 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-Interview-1…8; A4 updated (ConversationChain works with the pinned versions, no fallback needed).
+
+---
+
+## Phase P6 — Stage 5 feedback engine
+
+**Built**
+- Lexicons: `hedges_47.txt` (exactly the 47 spec entries), `fillers.txt` (the 14 spec entries).
+- `stage5_feedback/lexicon_match.py` (global longest-first, non-overlapping phrase counting), `dimensions.py` (SCS with φ = 0.15/0.20/0.40/0.25, D_str, D_rel, D_spc, D_con, clipping to [1, 10] before D_comp; unclipped values kept), `star.py` (LLM extraction at temperature 0, verbatim validation → `non_verbatim_rejected`), `reference.py` (temperature 0.7; ≥ 3 metrics, no hedges, four STAR parts for behavioral questions), `bertscore_wrap.py` (roberta-large, lang=en, no rescaling, no idf), `explain.py` (2–4 sentences, no number absent from the inputs; retry, then template fallback), `engine.py` (`FeedbackEngine.evaluate → FeedbackResult`, pool type stored with every answer).
+- Prompts: `star_extract.txt`, `reference_answer.jinja`, `feedback_explain.jinja`, `feedback_explain_fallback.jinja`.
+
+**Test results**
+- Full suite `uv run pytest backend/tests` → **251 passed** (3 min 48 s); `ruff check` clean.
+- Section 16: SCS(situation + action) = 0.55 → D_str 5.5; D_spc(1) = 3.3333; D_con(2 hedges + 1 filler, 50 tokens) = 9.4; D_rel(cos 0.05) raw 0.5 → 1.0; D_comp(5.5, 6.0, 3.3333, 9.4) = 6.0583; "i'm not sure, maybe" → n_hedge = 2. Lexicon test (47 entries, disjoint from fillers), verbatim-rejection test, explanation number validator test, hypothesis range properties, BERTScore equivalence with `bert_score.score` (1e-6), and a real Ollama feedback run.
+- Exploratory real run (behavioral answer, 39 tokens): all four spans verbatim, SCS 1.0, D_comp 7.06, reference valid on first attempt, BERTScore F1 0.844, LLM explanation valid on first attempt; ≈ 60 s per answer (STAR 10 s, reference 31 s, explanation 14 s, plus BERTScore).
+
+**Open questions**: none.
+
+**Deviations introduced**: B-Feedback-1…6. Schema: `SCS`, `D_str`, `D_comp` are nullable (only when STAR extraction fails).

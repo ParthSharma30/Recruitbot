@@ -1,0 +1,49 @@
+# Hedge lexicon (spec 10.2): exactly 47 entries, matched case-insensitively, whole word/phrase,
+# longest match first, non-overlapping.
+maybe
+perhaps
+possibly
+probably
+i think
+i guess
+i believe
+i suppose
+i feel
+kind of
+sort of
+somewhat
+a bit
+a little
+fairly
+rather
+quite
+likely
+unlikely
+might
+may
+could
+seems
+seemed
+apparently
+presumably
+arguably
+roughly
+approximately
+i reckon
+i assume
+basically
+generally
+usually
+typically
+mostly
+hopefully
+not sure
+i'm not sure
+to some extent
+in a way
+more or less
+i would say
+if i remember
+i hope
+supposedly
+conceivably
