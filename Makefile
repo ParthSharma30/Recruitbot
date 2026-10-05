@@ -1,0 +1,47 @@
+# RecruitBot Makefile. Recipes are kept shell-agnostic (they run under sh or cmd.exe).
+# On Windows, GNU make can be provided by MinGW's mingw32-make (see docs/REPRODUCIBILITY.md).
+
+.PHONY: setup setup-python setup-frontend models check-env test test-fast test-ci coverage lint run reproduce frontend-test clean-results-check
+
+setup: setup-python models
+	uv run pre-commit install
+
+setup-python:
+	uv sync --frozen
+
+models:
+	uv run python scripts/download_models.py
+
+setup-frontend:
+	uv run python scripts/frontend_cmd.py ci
+
+check-env:
+	uv run python scripts/check_env.py
+
+# Full suite: unit + property + integration (needs Ollama and cached models).
+test:
+	uv run pytest
+
+# Unit tests only (no Ollama, no large models).
+test-fast:
+	uv run pytest -m "not ollama and not models"
+
+# What CI runs.
+test-ci:
+	uv run pytest -m "not ollama and not models" --cov=backend/recruitbot --cov-report=term-missing
+
+coverage:
+	uv run pytest --cov=backend/recruitbot --cov-report=term-missing --cov-report=html --cov-fail-under=85
+
+lint:
+	uv run ruff check backend eval scripts
+
+frontend-test:
+	uv run python scripts/frontend_cmd.py test
+
+run:
+	uv run python scripts/run_dev.py
+
+# Re-runs every evaluation end to end from data/eval/ (Section 15.9). Fails loudly if data is missing.
+reproduce:
+	uv run python -m eval.reproduce

@@ -1,0 +1,49 @@
+# --- Secrets (Section 1, rule 8) ---
+.env
+.env.*
+!.env.example
+secrets/
+secrets.toml
+*secret*.toml
+*secrets*.toml
+.streamlit/secrets.toml
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# --- Runtime data (Section 14) ---
+data/sessions/*
+!data/sessions/.gitkeep
+
+# --- Real evaluation data: never committed (Section 15) ---
+data/eval/*
+!data/eval/README.md
+
+# --- Harness output: generated only (Section 15) ---
+results/*
+!results/.gitkeep
+
+# --- Frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/test-results/
+
+# --- Tooling / OS ---
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

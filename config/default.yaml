@@ -1,0 +1,134 @@
+# RecruitBot configuration — every tunable value lives here (spec Section 4).
+# Code reads these values only through backend/recruitbot/config.py.
+# Keys under "# --- additions ---" are not in the spec's Section 4 listing; they hold values the
+# spec states elsewhere (e.g. the 5 MB upload limit) so no magic numbers live in code.
+# See docs/PAPER_DEVIATIONS.md ("Configuration additions").
+
+parser:
+  header_threshold: 85            # sigma(l) >= 85 => section delimiter
+  header_dictionary: data/lexicons/headers_112.yaml
+  min_text_chars_for_valid_pdf: 200
+  contact_lines_window: 10
+  # --- additions ---
+  pdf_x_tolerance: 1.5            # spec 6.1
+  pdf_y_tolerance: 3              # spec 6.1
+  header_max_tokens: 6            # spec 6.2 line eligibility
+  bullet_min_tokens_in_entries: 5 # spec 6.4
+  docx_words_per_page: 500        # spec 6.1 page estimate
+  column_gap_min_pts: 18          # two-column detection: minimum empty vertical band width (points)
+  column_min_share: 0.15          # each column must hold >= this share of the page's words
+  column_min_vertical_overlap: 0.5
+  skills_lexicon: data/lexicons/skills.txt
+  degree_patterns: data/lexicons/degree_patterns.jsonl
+  company_gazetteer: data/lexicons/company_gazetteer.txt
+  spacy_model: en_core_web_trf
+
+matcher:
+  embedding_model: sentence-transformers/all-mpnet-base-v2
+  resume_units: [experience_bullets, skills_lines]   # paper: Experience + Skills
+  include_projects: false
+  alpha: 0.7
+  lambda: 0.1
+  beta: 0.3
+  tau: 0.40
+  req_signal_tokens: [must, required, essential]
+  min_clause_tokens: 4
+  clip_negative_similarity: true
+  # --- additions ---
+  skills_line_split_threshold: 12 # spec 7.1: > 12 comma-separated items => split
+  skills_line_chunk_size: 6       # spec 7.1: chunks of at most 6 items
+  jd_boilerplate_patterns: data/lexicons/jd_boilerplate_patterns.txt
+  embedding_batch_size: 32
+  heading_max_tokens: 6           # JD paragraph pre-splitting (see PAPER_DEVIATIONS "JD paragraphs")
+
+ats:
+  category_weights: {formatting: 0.25, keyword: 0.30, achievement: 0.25, language: 0.20}
+  mu_v: 8
+  sentence_length_range: [8, 30]
+  readability_fre_range: [30, 70]
+  # --- additions ---
+  pass_threshold: 0.5             # spec 5: passed = x >= 0.5; spec 8.3: failed = x < 0.5
+  weight_sum_tolerance: 1.0e-9
+  noun_chunk_token_range: [1, 3]
+  job_title_max_tokens: 8
+  advice_max_words: 40
+  pdf_pages_full: [1, 2]
+  pdf_pages_half: [3, 3]
+  docx_words_full: [300, 1100]
+  docx_words_half: [1101, 1600]
+  min_words: 150
+  fonts_full_max: 2
+  fonts_half: 3
+  year_range_excluded: [1950, 2035]
+  scale_noun_window_tokens: 3
+  lexicons:
+    action_verbs: data/lexicons/action_verbs.txt
+    impact_verbs: data/lexicons/impact_verbs.txt
+    scale_nouns: data/lexicons/scale_nouns.txt
+    synonyms: data/lexicons/synonyms.yaml
+    generic_terms: data/lexicons/generic_terms.txt
+
+cri:
+  gamma: 0.55
+  high_readiness_threshold: 0.75
+
+interview:
+  memory_window_turns: 8
+  delta: 0.15
+  max_followups_per_question: 1
+  main_questions_per_session: 8
+  pool_sizes: {technical_max: 6, behavioral_min: 2, behavioral_max: 4, situational: 3}
+  target_clauses_per_question: 2
+  dedupe_similarity_threshold: 0.90
+  pool_rotation: [technical, behavioral, situational]
+  # --- additions ---
+  faiss_top_k: 3                  # spec 9.3
+  interviewer_role: hiring manager
+  behavioral_bank: data/lexicons/behavioral_bank.yaml
+  question_max_words: 80
+
+feedback:
+  scs_weights: {situation: 0.15, task: 0.20, action: 0.40, result: 0.25}
+  metric_divisor: 3
+  score_clip: [1, 10]
+  bertscore: {model_type: roberta-large, lang: en, rescale_with_baseline: false, idf: false}
+  # --- additions ---
+  hedges_lexicon: data/lexicons/hedges_47.txt
+  fillers_lexicon: data/lexicons/fillers.txt
+  explanation_sentences: [2, 4]
+  reference_min_metrics: 3
+
+llm:
+  provider: ollama                # ollama | openai
+  ollama_model: llama3:8b-instruct-q4_K_M
+  openai_model: gpt-4o-2024-08-06
+  seed: 42
+  temperature_scoring: 0.0        # extraction, explanation, scoring-related calls
+  temperature_generation: 0.7     # question and reference-answer generation
+  num_ctx: 8192
+  json_retry_attempts: 2
+  # --- additions ---
+  ollama_base_url: http://127.0.0.1:11434
+  request_timeout_s: 600
+  prompts_dir: prompts
+
+privacy:
+  allow_cloud_default: false
+  store_original_uploads: false
+  session_retention_days: 30
+  # --- additions ---
+  sessions_dir: data/sessions
+  retention_sweep_interval_hours: 24
+
+reproducibility:
+  global_seed: 12345
+  bootstrap_resamples: 10000
+
+# --- additions ---
+api:
+  max_upload_bytes: 5242880       # spec 12: max 5 MB
+  frontend_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+study:
+  consent_text: docs/consent_text.md
+  consent_approved: false         # set true ONLY after the ethics committee approves docs/consent_text.md

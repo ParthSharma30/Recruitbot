@@ -1,0 +1,11 @@
+# Secret scanning blocks commits containing secrets (spec Section 1, rule 8).
+# The hook runs the detect-secrets version pinned in uv.lock.
+repos:
+  - repo: local
+    hooks:
+      - id: detect-secrets
+        name: detect-secrets (block commits containing secrets)
+        entry: uv run detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        pass_filenames: true
+        exclude: '(^uv\.lock$|package-lock\.json$|^\.secrets\.baseline$)'
