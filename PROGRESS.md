@@ -146,3 +146,21 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-Feedback-1…6. Schema: `SCS`, `D_str`, `D_comp` are nullable (only when STAR extraction fails).
+
+---
+
+## Phase P7 — API, session store, retention, delete, offline test
+
+**Built**
+- `session_store.py` (data/sessions/{id}/session.json, llm_calls.jsonl, timings.json; atomic writes; per-session locks; retention sweep), `timing.py` (per-stage wall-clock latency), `study.py` (SUS formula), `logging_policy.py`, `api/services.py` (lazy model loading, per-session embedding cache, per-session LLM client), `api/app.py` (all Section 12 endpoints + timings/consent/SUS; typed responses; 404/409/413/415/422/400 with `detail`; CORS limited to the frontend origins; retention sweep on start and every 24 h).
+- `docs/consent_text.md` placeholder (NOT APPROVED banner until `study.consent_approved: true`).
+
+**Test results**
+- Full suite → **268 passed** (266 in the first run; the two Ollama tests failed only because the Ollama server was down after a laptop crash, and both passed on rerun after restarting it). `ruff check` clean.
+- Offline test: a complete session (upload → JD → analyze → interview → feedback → report) with `provider=ollama` while every non-localhost `connect` and DNS lookup was blocked: **no outbound attempt**, all LLM calls on Ollama.
+- Log test: with the root logger at DEBUG, no resume, JD or answer fragment appeared in logs or stdout/stderr. (First run failed: pdfminer logged raw PDF text at DEBUG → fixed by the logging policy.)
+- Synthetic-LLM flow covers every endpoint, the control condition (feedback hidden, no follow-ups), no original upload stored, and timings for all stages.
+
+**Open questions**: none.
+
+**Deviations introduced**: B-API-1, B-Privacy-1.

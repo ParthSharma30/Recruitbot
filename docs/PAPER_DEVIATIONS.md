@@ -211,3 +211,11 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### B-Feedback-6. Lexicon tokenization
 - **Implemented:** hedges/fillers are matched on lower-cased `[a-z0-9']+` tokens (curly apostrophes normalized) using a global longest-first, non-overlapping pass over both lexicons together.
+
+### B-API-1. Endpoint and body additions
+- **Implemented:** in addition to the Section 12 table: `GET /api/sessions/{sid}/timings` (spec 12), `GET /api/study/consent` (consent text + approval flag for study mode), `POST /api/sessions/{sid}/sus` (10 SUS item scores; score computed with the spec 15.8 formula). `POST /api/sessions` also accepts `session_index` (1–4), needed by the interview study (15.4).
+- **Control condition:** `/interview/answer` returns `feedback: null` and `feedback_hidden: true` for `condition="control"` (no feedback during practice); the feedback is still computed and stored for analysis.
+- **Uploads:** only the file extension is stored, never the uploaded file name (it often contains the candidate's name).
+
+### B-Privacy-1. Offline defaults and log hygiene
+- **Implemented:** importing `recruitbot` sets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` unless the environment already sets them, so cached models are used and nothing is fetched at runtime (`make models` downloads beforehand). Loggers of libraries that log document content (pdfminer logs every PDF string at DEBUG; HTTP tracing libraries) are pinned to WARNING (`logging_policy.py`). The log-leak test found the pdfminer leak before this policy was added.
