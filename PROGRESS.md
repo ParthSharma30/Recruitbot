@@ -31,3 +31,22 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Deviations introduced**
 - `huggingface_hub` on Windows without Developer Mode races its own symlink probe during parallel downloads (WinError 1314); `download_models.py` probes once and downloads with `max_workers=1`. No effect on results.
 - Secret scanner is `detect-secrets` (spec allows it or gitleaks). CI additionally runs gitleaks.
+
+---
+
+## Phase P1 — Schemas, config loader, LLM provider layer, prompt registry, call logging
+
+**Built**
+- `backend/recruitbot/config.py`: typed loader for `config/default.yaml` (`extra="forbid"`, so a misspelt key fails loudly), SHA-256 config hash, `$RECRUITBOT_CONFIG` / `$OLLAMA_BASE_URL` overrides, nested `overrides=` for the sensitivity analysis (hash then covers the override).
+- `backend/recruitbot/schemas.py`: every Section 5 contract (Entity, Bullet, Section, ParsedResume, JDClause, MatchResult, CriterionResult, ATSResult with exactly 18 criteria, Question, Turn, FeedbackResult, RunManifest) plus documented additions.
+- `backend/recruitbot/llm/`: `base.py` (LLMResponse, RawCompletion, errors), `ollama.py` (direct HTTP `/api/chat`, `options={"temperature", "seed": 42, "num_ctx": 8192}`, digest from `/api/tags`), `openai_provider.py` (seed=42, records `system_fingerprint`; imported only on cloud opt-in), `factory.py` (local by default; cloud only with `OPENAI_API_KEY` **and** `allow_cloud=true`; `llm.provider=openai` without opt-in fails loudly), `prompts.py` (file registry, Jinja2 StrictUndefined, SHA-256 per prompt), `json_utils.py` (scratchpad + fence stripping), `call_log.py` (JSONL: prompt id, hash, rendered prompt, raw response, parsed output, model, params, latency, validation status), `client.py` (`generate(prompt_id, variables, temperature, json_schema=None)` with retries appending the validation error, structured failure, never fabricated fallback; `complete_rendered` for LangChain-rendered prompts).
+- `prompts/_retry_invalid_output.txt`.
+
+**Test results**
+- `uv run pytest backend/tests` → **38 passed** (incl. `test_ollama_round_trip` against the real `llama3:8b-instruct-q4_K_M`, digest recorded and asserted in the call log).
+- JSON retry path (invalid JSON → schema failure → valid), structured failure after 3 attempts, provider-unavailable failure, custom-validator rejection, text mode, and cloud gating are tested.
+- `ruff check` clean.
+
+**Open questions**: none.
+
+**Deviations introduced**: B-Config-1, B-Schema-1, B-LLM-1, B-LLM-2 in `docs/PAPER_DEVIATIONS.md`.

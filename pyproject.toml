@@ -79,7 +79,7 @@ allow-direct-references = true
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
-pythonpath = [".", "backend"]
+pythonpath = [".", "backend", "backend/tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "ollama: requires a running local Ollama server with the pinned Llama model",
@@ -103,3 +103,6 @@ extend-exclude = ["frontend", "data", "results"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["recruitbot", "eval", "synthetic_helpers"]

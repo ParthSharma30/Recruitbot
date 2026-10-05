@@ -1,0 +1,9 @@
+Your previous response could not be accepted.
+Reason: {{ error }}
+
+Your previous response was:
+<<<
+{{ previous_response }}
+>>>
+
+Respond again, following every instruction above exactly. Output only what was requested, in the requested format.

@@ -1,0 +1,2 @@
+<scratchpad> may be used for brief reasoning before the answer, but it is optional.
+Output a JSON object with exactly one key, "status", whose value is the string "ok". Output nothing else after the JSON.
