@@ -197,3 +197,23 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-Frontend-1, B-Frontend-2, B-LLM-3, B-Interview-9, B-Feedback-7.
+
+---
+
+## Phase P9 — Evaluation and study harness (spec 15.1–15.9)
+
+**Built** (`eval/`)
+- `common.py` (run directories `results/{run_id}/{script}/`, provenance comment on the first line of every CSV, input SHA-256 tracking, `DataMissingError` = exit code 2 with a clear message, synthetic-data guards), `manifest.py` (`RunManifest`: run_id, git commit (+ `-dirty`), config hash, package versions, model identifiers incl. Ollama digest, decoding params, seeds, hardware (OS, CPU, RAM, GPU), input file hashes, timestamp).
+- `ner_eval.py` (15.1), `matching_eval.py` (15.2: TF-IDF, BM25, mpnet M, mpnet M_weighted, e5-base-v2, bge-base-en-v1.5; NDCG@1/3/5; Spearman + Fisher z; bootstrap CIs over JDs; Krippendorff α), `ats_eval.py` (15.3, with the endogeneity caveat), `interview_eval.py` (15.4), `ablations.py` (15.5), `llm_reliability.py` (15.6), `sensitivity.py` (15.7), `stats.py` + `sus.py` (15.8), `figures.py` + `make_paper_tables.py` (15.9), `reproduce.py` (`make reproduce`).
+- `config/hypotheses.yaml` (6 pre-declared hypotheses, **status: draft**), `data/eval/README.md` (all input formats), `prompts/variants/star_extract_v1..v3.txt`, `prompts/structure_holistic.txt`.
+
+**Test results**
+- `test_p9_eval.py` → **21 passed**: stats (test selection by Shapiro rule, Hedges g, Holm, power, bootstrap determinism, SUS), NDCG = sklearn (hypothesis, ties, 1e-9), guards (synthetic data can never reach results/; synthetic_* files in data/eval are refused), every script fails loudly on an empty data dir and writes nothing, `make reproduce` on the real (empty) `data/eval/` fails loudly at the first analysis, interview/SUS/reliability/stats/figures/tables on synthetic data (no models), and the full harness on synthetic data with the real models. An autouse check asserts that `results/` is unchanged by every test.
+- Sanity of the synthetic run: PDF and DOCX copies of the same resume score identically on all six systems; varying τ changes gap-list overlap (Jaccard 0.694) but not the ranking, as the formulas predict.
+- Full backend suite `uv run pytest backend/tests` → **290 passed** (9 min 51 s); `ruff check` clean.
+
+**Deviations introduced**: B-Eval-1…4.
+
+**Open questions**
+- `config/hypotheses.yaml` must be reviewed and frozen by the research team before data collection.
+- `participants.csv` needs a `jd_file` column (not in the spec's list) — please confirm this matches the planned study protocol.

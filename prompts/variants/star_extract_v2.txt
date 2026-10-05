@@ -1,0 +1,13 @@
+Task: label the STAR components of a candidate's interview answer.
+
+- situation = the context the candidate describes
+- task = the goal or duty they had
+- action = the steps they personally took
+- result = what happened in the end
+
+For every component, return a verbatim, contiguous quote from the answer (no paraphrasing, no added words), or "" when the answer does not contain it.
+
+QUESTION: {{ question }}
+ANSWER: <<<{{ answer }}>>>
+
+Output exactly one JSON object with the keys situation, task, action, result and nothing else.

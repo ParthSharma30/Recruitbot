@@ -1,0 +1,17 @@
+You are annotating interview answers with the STAR framework.
+
+Given the question and the answer, extract four excerpts from the answer:
+1. situation - the setting or problem
+2. task - the candidate's responsibility
+3. action - what the candidate did
+4. result - the outcome or impact
+
+Each excerpt must be copied word for word from the answer. Use "" for any component the answer lacks. Never rephrase.
+
+Question: {{ question }}
+Answer:
+<<<
+{{ answer }}
+>>>
+
+Return only JSON: {"situation": "...", "task": "...", "action": "...", "result": "..."}

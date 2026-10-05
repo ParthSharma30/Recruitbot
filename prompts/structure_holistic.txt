@@ -1,0 +1,9 @@
+You are an experienced interviewer. Rate how well the candidate's ANSWER is structured as a STAR response (a clear Situation, Task, Action and Result), on a scale from 1 (no structure) to 10 (all four components clear and well ordered). Judge structure only, not content quality.
+
+QUESTION: {{ question }}
+ANSWER:
+<<<
+{{ answer }}
+>>>
+
+Output ONLY a JSON object: {"structure": <integer from 1 to 10>}

@@ -1,0 +1,13 @@
+Read the job-interview answer below and identify its STAR parts: Situation (background), Task (what the speaker was responsible for), Action (what the speaker did) and Result (the outcome).
+
+Copy each part exactly as it appears in the answer, as one continuous excerpt, without changing any word. If a part is missing, give an empty string.
+
+Interview question: {{ question }}
+
+Answer:
+<<<
+{{ answer }}
+>>>
+
+Reply with only this JSON object:
+{"situation": "", "task": "", "action": "", "result": ""}

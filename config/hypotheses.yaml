@@ -1,0 +1,68 @@
+# Pre-declared statistical hypotheses (spec 15.8). The SHA-256 of this file is recorded in every stats manifest.
+#
+# STATUS: DRAFT. These hypotheses were written from the claims the study design in spec Section 15 is built to
+# test. The research team must review them and set `status: frozen` (with the date) BEFORE any study data are
+# collected or analysed. Any change after data collection must be reported as a deviation in the paper.
+status: draft
+frozen_on: null
+alpha: 0.05
+
+hypotheses:
+  # ---------------------------------------------------------------- primary (Holm–Bonferroni across these)
+  - id: H1
+    primary: true
+    statement: "In the resume study, the ATS score A is higher for revised resumes than for the original resumes (endogenous measure: the same rules produced the advice)."
+    test: paired
+    source: ats_eval/participant_scores.csv
+    after: A_post
+    before: A_pre
+    alternative: greater
+
+  - id: H2
+    primary: true
+    statement: "In the resume study, blinded recruiter ratings (mean over raters) are higher for revised resumes than for the original resumes."
+    test: paired
+    source: ats_eval/participant_scores.csv
+    after: rating_post
+    before: rating_pre
+    alternative: greater
+
+  - id: H3
+    primary: true
+    statement: "In the interview study, the gain in D_comp from the first to the final session is larger in the treatment group (adaptive interview + feedback) than in the control group."
+    test: between
+    source: interview_eval/participant_gains.csv
+    value: gain_D_comp
+    group_col: condition
+    groups: [treatment, control]
+    alternative: greater
+
+  - id: H4
+    primary: true
+    statement: "In the interview study, the gain in blinded human overall ratings from the first to the final session is larger in the treatment group than in the control group."
+    test: between
+    source: interview_eval/participant_gains.csv
+    value: gain_human_overall
+    group_col: condition
+    groups: [treatment, control]
+    alternative: greater
+
+  # ---------------------------------------------------------------- secondary (reported without Holm adjustment)
+  - id: H5
+    primary: false
+    statement: "Per job description, NDCG@5 of RecruitBot's unweighted M is higher than NDCG@5 of TF-IDF cosine."
+    test: paired
+    source: matching_eval/per_jd_wide.csv
+    after: ndcg@5__mpnet_M
+    before: ndcg@5__tfidf
+    alternative: greater
+
+  - id: H6
+    primary: false
+    statement: "In the interview study, the gain in SCS for behavioral answers is larger in the treatment group than in the control group."
+    test: between
+    source: interview_eval/participant_gains.csv
+    value: gain_SCS_behavioral
+    group_col: condition
+    groups: [treatment, control]
+    alternative: greater

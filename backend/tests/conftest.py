@@ -6,13 +6,13 @@ import pytest
 from hypothesis import HealthCheck, settings
 
 from recruitbot.config import REPO_ROOT, get_config
+from recruitbot.llm.call_log import CallLogger
+from recruitbot.llm.prompts import PromptRegistry
 
 # Property tests check correctness, not speed: on a loaded machine (models + Ollama running) Hypothesis's
 # timing-only checks (deadline, too_slow) can fail a correct test, so they are disabled for this suite.
 settings.register_profile("recruitbot", deadline=None, suppress_health_check=[HealthCheck.too_slow])
 settings.load_profile("recruitbot")
-from recruitbot.llm.call_log import CallLogger
-from recruitbot.llm.prompts import PromptRegistry
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 

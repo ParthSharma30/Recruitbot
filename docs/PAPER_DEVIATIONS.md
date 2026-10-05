@@ -234,3 +234,25 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### B-Feedback-7. Hedge words named in the retry message
 - **Found in the P8 end-to-end run:** the reference answer kept containing one hedge word and the retry message did not say which. The validation error now lists the hedge words found (e.g. `"could"`), which the retry prompt passes back to the model. The rule itself (no hedges) is unchanged.
+
+### B-Eval-1. Data-format details the spec leaves open
+- **Resume study:** `participants.csv` has an extra `jd_file` column (A, κ, M and CRI need the target JD), and `rating_key.csv` (from `make-rating-packets`) maps blinded `file_id`s back to participant and phase.
+- **Interview study:** sessions are the unchanged session folders (`session.json`, `llm_calls.jsonl`); human-rating `answer_id`s are `{session_id}:{answer_id}` so they are unique across sessions.
+- **NER:** the gold format uses character offsets into the exported text (`texts/{doc_id}.txt`); section-header gold is a list of `{line, canonical}`.
+- All formats are documented in `data/eval/README.md`.
+
+### B-Eval-2. Matching-evaluation details
+- e5-base-v2 uses `query: ` for JD clauses and `passage: ` for resume units; bge-base-en-v1.5 is used without an instruction prefix (the spec asks only for the same aggregation). Both use clause-max-mean with negative cosines clipped at 0, like M.
+- NDCG uses sklearn's tie-averaging so it equals `sklearn.metrics.ndcg_score` on gains 2^g − 1 (tested to 1e-9 with ties). A JD whose gains are all 0 has undefined NDCG and is excluded (NaN), not scored as 0 or 1.
+- Spearman ρ is computed per JD only when both the system scores and the mean grades vary and the pool has ≥ 3 resumes; per-JD ρ values are averaged with equal weights in Fisher z space.
+- TF-IDF is fitted on the JD plus that JD's resume pool.
+
+### B-Eval-3. Statistics details
+- ICC(2,1)/ICC(2,k) are the Shrout–Fleiss two-way random-effects, absolute-agreement coefficients (`ICC(A,1)`/`ICC(A,k)` in pingouin ≥ 0.6, McGraw–Wong notation).
+- If a test has too few observations (< 3 per sample) it is reported as "not run" with the reason; it is never estimated. Holm–Bonferroni is applied over the primary hypotheses that were actually tested.
+- `config/hypotheses.yaml` is marked **draft**: the hypotheses were written from the study design in the spec and must be reviewed and frozen by the research team before data collection. Its SHA-256 is recorded in every stats manifest.
+
+### B-Eval-4. Sensitivity and ablation details
+- The sensitivity analysis runs the pipeline once and re-evaluates the formulas analytically per parameter value (identical inputs for every variant). The rankings varied are M_weighted for α, λ, β, τ (M itself does not depend on them) and CRI for γ. δ and φ need interview data; without it they are recorded as "not run".
+- Ablation 3 uses a new prompt, `prompts/structure_holistic.txt` (1–10 structure rating, temperature 0). Ablation 4 is recorded as "not run" because the study design has no arm without the explanation and reference answer.
+- `llm_reliability` requires N ≥ 50 logged answers (`--min-answers` can only be lowered explicitly, e.g. in tests). Inter-model results require `--allow-cloud-eval` and a key; otherwise "not run".
