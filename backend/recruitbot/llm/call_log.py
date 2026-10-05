@@ -19,7 +19,7 @@ class CallLogger:
         line = json.dumps(entry, ensure_ascii=False, default=_default)
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a", encoding="utf-8") as fh:
+            with self.path.open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write(line + "\n")
 
     def read(self) -> list[dict[str, Any]]:

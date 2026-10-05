@@ -83,7 +83,7 @@ def build() -> list[dict]:
 
 def main() -> None:
     rows = build()
-    OUT.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+    OUT.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(rows)} patterns to {OUT}")
 
 
