@@ -1,0 +1,15 @@
+You are a hiring manager preparing a behavioral (STAR) interview question from one entry of a candidate's resume.
+
+The question will be built from this exact template:
+"{{ template }}"
+
+Fill in the ACTION placeholder with a short verb phrase (at most 20 words) drawn from the resume bullets below. Write it so it continues "Tell me about a time when you ...", in the past tense, in lower case, without a final period, without a question mark, and without inventing numbers or facts that are not in the bullets.
+
+Resume entry: {{ title }}{% if company %} at {{ company }}{% endif %}
+Bullets:
+{% for b in bullets %}- {{ b }}
+{% endfor %}{% if avoid %}
+Choose an action that is clearly different from the topics of these existing questions:
+{% for a in avoid %}- {{ a }}
+{% endfor %}{% endif %}
+Output ONLY a JSON object: {"action": "<verb phrase>"}

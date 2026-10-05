@@ -107,3 +107,24 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-ATS-1…5.
+
+---
+
+## Phase P5 — Stage 4 adaptive interview, Algorithm 1, FAISS
+
+**Built**
+- `stage4_interview/pools.py`: Q_T (first 6 JD SKILL entities in order of appearance; targets = clauses containing the skill, else top-2 by cosine), Q_B (one STAR question per experience entry with bullets, up to 4; LLM fills the ACTION slot of the fixed template; bank fill to `behavioral_min`), Q_S (3 situational dilemmas from the JD); top-2 clause targets; near-duplicate (cos > 0.90) regenerate once, then drop + log; LLM failures dropped + logged, never invented.
+- `stage4_interview/conversation.py`: LangChain 0.2 `ConversationChain` + `ConversationBufferWindowMemory(k=8)` with a provider adapter (local by default, logged).
+- `stage4_interview/retrieval.py`: per-session `faiss.IndexFlatIP` over normalized resume-bullet embeddings; top-3 for the gap clause.
+- `stage4_interview/answer_wsgs.py`: ComputeWSGS over answer sentences vs the question's target clauses with their global w_k.
+- `stage4_interview/engine.py`: Algorithm 1 + [GUARD]s as a serializable `InterviewState` (pointer rotation T→B→S, ≤ 1 follow-up per main question, termination after 8 main questions or exhausted pools, user end, empty answers never trigger follow-ups, control condition non-adaptive).
+- Prompts: `interview_system.jinja`, `interview_conversation.txt`, `q_technical.jinja`, `q_behavioral.jinja`, `star_question_template.txt`, `q_situational.jinja`, `q_followup.jinja`. Lexicon: `behavioral_bank.yaml` (32 STAR prompts).
+
+**Test results**
+- Full suite `uv run pytest backend/tests` → **230 passed** (2 min 45 s); `ruff check` clean.
+- Section 9 acceptance with test-only stub embeddings: a high-WSGS answer triggers exactly one follow-up; a second high-WSGS answer to the same main question does not; rotation is T, B, S, T, B, S, T, B; the session terminates after 8 main questions; plus memory window, FAISS, pools, dedupe/drop, failure paths.
+- Integration test against the real Ollama Llama 3 with scripted answers passes (reduced session: 3 main questions). In an exploratory run of the same setup all three main answers triggered a follow-up (max WSGS 0.22, 0.28, 0.25 > δ = 0.15), each follow-up cited a real resume bullet retrieved by FAISS, no second follow-up was asked for the same main question, and the session ended with `max_main_questions`. Generation calls took 3–8 s each.
+
+**Open questions**: none.
+
+**Deviations introduced**: B-Interview-1…8; A4 updated (ConversationChain works with the pinned versions, no fallback needed).

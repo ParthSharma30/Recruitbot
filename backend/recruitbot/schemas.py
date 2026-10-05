@@ -172,6 +172,8 @@ class Turn(_Model):
     answer_empty: bool  # spec 9.4
     followup_triggered: bool
     timestamp: str
+    gap_clause_k: int | None = None  # addition: argmax_k WSGS_k for this answer (None if no target gap)
+    followup_error: str | None = None  # addition: set when WSGS asked for a follow-up but generation failed
 
 
 # ---------------------------------------------------------------- Stage 5 (f)

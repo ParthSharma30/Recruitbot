@@ -27,7 +27,7 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### A4. ConversationChain
 - **Requirement:** LangChain `ConversationChain` + `ConversationBufferWindowMemory(k=8)`.
-- **Implemented:** see Part B, entry B-Interview-1 (filled in at Phase P5).
+- **Implemented:** `ConversationChain` + `ConversationBufferWindowMemory(k=8)` work with the pinned langchain 0.2.17 / langchain-core 0.2.43, so they are used as specified (no `RunnableWithMessageHistory` fallback was needed). See B-Interview-1 for how the chain's LLM is wired.
 
 ### A5. Underspecified ATS criteria
 - **Requirement (paper):** 18 criteria (5+4+5+4) with category weights; several criteria are not defined.
@@ -167,3 +167,28 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 ### B-ATS-5. Advice when nothing failed
 - **Implemented:** if no criterion has x < 0.5, no LLM call is made, `llm_explanations_valid = true` and `llm_advice_status = "no_failed_criteria"`. If the LLM is unavailable or never validates, `llm_explanations_valid = false` and only the rule evidence is shown.
 - **Single sentence rule:** advice is rejected if it contains a line break or a sentence terminator (`.!?`) followed by whitespace and more text. This also rejects abbreviations such as "e.g. x"; the model is then retried with the error.
+
+### B-Interview-1. ConversationChain wiring
+- **Implemented:** the chain's LLM is a small LangChain `LLM` adapter (`ProviderLLM`) that sends every call through `LLMClient.complete_rendered`, so the local-by-default provider, seed 42, temperature and the JSONL call log apply to chain calls too. The chain prompt (`prompts/interview_conversation.txt`) contains `{system}` = rendered `interview_system.jinja` (InitPrompt(R, J, "hiring manager")), `{history}` (memory B) and `{input}` (rendered `q_followup.jinja`). Memory is rebuilt from the stored turns on each request (questions as AI messages, answers as Human messages), so the window holds the last 8 (question, answer) pairs. The logged prompt hash for a chain call is SHA-256 over the three prompt-file hashes.
+
+### B-Interview-2. Pointer semantics in Algorithm 1
+- **Requirement:** "q ← first question from ptr … q_{t+1} ← next unused question from ptr; rotate ptr Q_T → Q_B → Q_S → Q_T (skip empty pools)", with the acceptance test "pool rotation order is T, B, S".
+- **Implemented:** taking a question from the pool at ptr advances ptr to the next pool, so main questions come T, B, S, T, B, S, T, B. Empty or exhausted pools are skipped.
+
+### B-Interview-3. Behavioral question assembly
+- **Implemented:** the LLM fills only the ACTION slot of the STAR template (`prompts/star_question_template.txt`) from the entry's bullets; the question is that template rendered with the validated action. This guarantees the exact template wording.
+
+### B-Interview-4. Behavioral pool details
+- Experience entries without bullets are skipped (there is nothing to draw an action from). The bank (`behavioral_bank.yaml`, 32 prompts) fills the pool, in file order, until it holds `behavioral_min` questions; this also covers questions dropped because the LLM output never validated.
+
+### B-Interview-5. Regeneration of near-duplicates
+- **Implemented:** every generation prompt lists the questions accepted so far ("do not repeat"). A regeneration after a near-duplicate (cosine > 0.90) adds the duplicate to that list. With a fixed seed, re-sending the identical prompt would return the identical text, so the list is what makes the single regeneration meaningful.
+
+### B-Interview-6. Follow-up generation failure
+- **Implemented:** if WSGS calls for a follow-up but the LLM output never validates (one line, one question mark, ≤ 80 words) or the provider is unavailable, no follow-up is invented: `Turn.followup_error` records why and the algorithm continues with the else branch (next main question).
+
+### B-Interview-7. Study control condition
+- **Implemented:** sessions with `condition="control"` run the same pools in the same fixed rotation with follow-ups disabled (non-adaptive), per spec 15.4.
+
+### B-Interview-8. Integration test size
+- **Implemented:** the real-Ollama integration test uses reduced pool sizes (1/1/1) and 3 main questions so it finishes in about a minute on the test machine. The unit tests drive the full-size configuration (8 main questions).

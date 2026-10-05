@@ -1,0 +1,9 @@
+{system}
+
+The conversation so far (the interviewer is "AI", the candidate is "Human"; only the most recent turns are kept):
+{history}
+
+Instruction for your next message:
+{input}
+
+Interviewer:

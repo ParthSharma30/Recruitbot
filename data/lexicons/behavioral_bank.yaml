@@ -1,0 +1,35 @@
+# Generic STAR behavioral prompts (spec 9.1). Used in file order to fill the behavioral pool when a resume has
+# fewer than `behavioral_min` experience entries. At least 30 entries (asserted in tests).
+questions:
+  - Tell me about a time when you had to meet a tight deadline. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you disagreed with a teammate. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you made a mistake at work or in a project. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to learn a new skill quickly. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you took the lead on a project. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you solved a difficult problem. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to handle competing priorities. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you received critical feedback. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you improved a process. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you worked with a difficult stakeholder. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you failed to reach a goal. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you persuaded others to accept your idea. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to work with incomplete information. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you helped a colleague succeed. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you went beyond what was asked of you. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to adapt to a major change. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you managed a conflict within a team. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you used data to make a decision. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you explained a complex idea to a non-expert. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to say no to a request. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you identified a risk before it became a problem. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you worked under pressure. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you mentored or trained someone. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to prioritize customer or user needs. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you took ownership of a problem that was not yours. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to recover a project that was going off track. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you collaborated with people from a different team or background. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you set a goal and achieved it. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you had to make an unpopular decision. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you noticed something others had missed. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you balanced quality against speed. Describe the situation, your task, the actions you took, and the result.
+  - Tell me about a time when you handled an unexpected setback. Describe the situation, your task, the actions you took, and the result.

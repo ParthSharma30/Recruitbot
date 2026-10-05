@@ -1,0 +1,11 @@
+You are a hiring manager preparing a situational interview question for the job below.
+
+Write ONE situational question that presents a novel, realistic dilemma the candidate could face in this role, drawn from the job description, and asks how they would handle it.
+Job description (key clauses):
+{% for c in clauses %}- {{ c }}
+{% endfor %}{% if avoid %}
+Do not repeat or closely paraphrase any of these questions:
+{% for q in avoid %}- {{ q }}
+{% endfor %}{% endif %}
+Rules: one question only, ending with a question mark, at most 80 words, describing a concrete scenario and asking what the candidate would do.
+Output ONLY a JSON object: {"question": "<the question>"}

@@ -1,0 +1,14 @@
+You are a hiring manager preparing a mock interview for the job below.
+
+Write ONE technical interview question that assesses the candidate's practical skill in: {{ skill }}.
+{% if clauses %}The job description says:
+{% for c in clauses %}- {{ c }}
+{% endfor %}{% endif %}
+Candidate resume (summary):
+{{ resume_summary }}
+{% if avoid %}
+Do not repeat or closely paraphrase any of these questions:
+{% for q in avoid %}- {{ q }}
+{% endfor %}{% endif %}
+Rules: one question only, ending with a question mark, at most 60 words, specific to {{ skill }} and to this job, answerable in a spoken interview (no code writing).
+Output ONLY a JSON object: {"question": "<the question>"}
