@@ -90,3 +90,20 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-Matcher-1…4.
+
+---
+
+## Phase P4 — Stage 3 ATS simulator, 18 criteria, advice, CRI
+
+**Built**
+- Lexicons: `action_verbs.txt` (241 lemmas), `impact_verbs.txt` (71 forms), `scale_nouns.txt` (210), `generic_terms.txt` (126), `synonyms.yaml` (441 entries).
+- `stage3_ats/metrics_regex.py` (percent, currency, multiplier, plain quantity + scale noun; excludes years 1950–2035, phones, dates), `keywords.py` (K_JD, K_res, κ, synonyms, term location), `criteria.py` (F1–F5, K1–K4, P1–P5, L1–L4 exactly per 8.2, each with an evidence string), `advice.py` (Pydantic schema, validator: known IDs only, none missing/duplicated, one sentence ≤ 40 words), `scorer.py` (weights = category weight / count, Σw asserted = 1 ± 1e-9, A, category subtotals, advice only for failed criteria, CRI + readiness label).
+- `prompts/ats_advice.txt` with the `<scratchpad>` instruction; the scratchpad is stripped before parsing and kept in the call log.
+
+**Test results**
+- `uv run pytest backend/tests/test_p4_ats.py` → **52 passed** (each of the 18 criteria on crafted inputs with hand-computed x; weights; A = 100 / 0 / 25; P4/L1 v=4 → 0.5; hypothesis: A bounded and monotonic in each x_i; metric regex inclusions/exclusions; advice validator rejects malformed JSON, unknown IDs, duplicates, missing IDs, multi-sentence and > 40-word advice; real-pipeline lemma/passive features; real Ollama advice run).
+- Observed on the synthetic fixture with the real Llama model: advice JSON valid on the first attempt; one call took ≈ 67 s because the 4 GB RTX 3050 holds only 48 % of the model (52 % runs on CPU, per `ollama ps`).
+
+**Open questions**: none.
+
+**Deviations introduced**: B-ATS-1…5.

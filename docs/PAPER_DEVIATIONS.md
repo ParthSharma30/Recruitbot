@@ -142,3 +142,28 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### B-Matcher-4. No resume units
 - **Implemented:** if a resume has no experience bullets and no skills lines, M is undefined; the matcher raises a validation error (HTTP 422) instead of reporting a number.
+
+### B-ATS-1. Keyword sets (κ)
+- **Implemented as written in 8.1:** SKILL matches are taken from the **whole JD text**; noun chunks only from the **JD clauses** (after boilerplate removal). Consequence: a skill mentioned only in boilerplate (e.g. "insurance" in "We offer health insurance") enters K_JD. SKILL terms are the lower-cased surface text; noun-chunk terms are lemmatized, lower-cased, with stopwords, punctuation, letter-less tokens and `generic_terms.txt` removed, and kept when 1–3 tokens remain.
+- **Impact:** κ is computed exactly as specified; the boilerplate effect should be noted when interpreting κ.
+
+### B-ATS-2. Metric regexes are case-insensitive
+- **Implemented:** the four metric patterns of 8.2 are applied with `re.IGNORECASE`, so "$5M", "₹2 Cr" and "3X" count. The year exclusion uses bare 4-digit integers in [1950, 2035]; dates are month-year and MM/YYYY mentions; phones are 10–15-digit sequences. A plain quantity needs a `scale_nouns.txt` token among the next 3 word/number tokens. Tenure words ("years", "months") are not scale nouns.
+
+### B-ATS-3. Synonym application (K2)
+- **Implemented:** a keyword term is replaced by its canonical form if the whole term is a key in `synonyms.yaml`; otherwise each token is mapped individually.
+
+### B-ATS-4. Criterion details the table leaves open
+- F1(d) is applicable only when a summary/objective section exists; it passes if that section starts before every experience/education section that exists.
+- F2: "May YYYY" is both an abbreviation and a full month name; such dates join whichever of `Mon YYYY` / `Month YYYY` is otherwise more frequent (ties → `Mon YYYY`).
+- K3: the job title is the UI field, else the first non-empty JD line with ≤ 8 tokens. If no job title or no resume title exists, x = 0 with an explanatory evidence string.
+- K4: a matched keyword "appears" in a bullet if it occurs as a whole word in the bullet's lower-cased text, or contiguously in its lemma or surface token sequence.
+- Ratio criteria with "÷ bullets" (P1, P2, P3, P5, L2, L3) and L4 give x = 0 when there are no experience/project bullets (the spec states this for P1; applied consistently).
+- Action-verb bullet: the first non-punctuation token's lemma is used.
+- Impact verb: a bullet contains one if any token's text or lemma is in `impact_verbs.txt` (past and base forms listed).
+- L4: each bullet's trailing `. ; :` is removed before joining with ". ", to avoid "..".
+- `category_subtotals[cat]` = Σ_cat w·x / Σ_cat w × 100 (a 0–100 category score).
+
+### B-ATS-5. Advice when nothing failed
+- **Implemented:** if no criterion has x < 0.5, no LLM call is made, `llm_explanations_valid = true` and `llm_advice_status = "no_failed_criteria"`. If the LLM is unavailable or never validates, `llm_explanations_valid = false` and only the rule evidence is shown.
+- **Single sentence rule:** advice is rejected if it contains a line break or a sentence terminator (`.!?`) followed by whitespace and more text. This also rejects abbreviations such as "e.g. x"; the model is then retried with the error.

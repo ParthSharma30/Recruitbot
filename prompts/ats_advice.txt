@@ -1,0 +1,18 @@
+You are an experienced resume reviewer. An automated rule-based checker evaluated the resume below against a job description. The criteria listed under FAILED CRITERIA scored below 0.5. For each failed criterion, write one piece of corrective advice.
+
+First think step by step inside <scratchpad>...</scratchpad> about what in the resume causes each failure. Then, after the closing </scratchpad> tag, output ONLY a JSON object in exactly this format:
+{"failures": [{"criterion_id": "<ID>", "advice": "<one actionable sentence>"}]}
+
+Rules:
+- Include every failed criterion exactly once, using its ID exactly as written below. Do not include any other IDs.
+- Each "advice" value is a single sentence of at most 40 words.
+- The advice must be actionable and specific to this resume and to the evidence given for that criterion.
+- Do not invent facts, numbers, employers, or achievements that are not in the resume.
+
+FAILED CRITERIA (ID | name | evidence):
+{% for c in failed %}- {{ c.id }} | {{ c.name }} | {{ c.evidence }}
+{% endfor %}
+RESUME TEXT:
+<<<
+{{ resume_text }}
+>>>
