@@ -409,9 +409,10 @@ def test_bullet_features_lemmas_and_passive(scorer):
 
 @pytest.mark.models
 def test_scorer_end_to_end_with_synthetic_advice(cfg, nlp, scorer, fixtures_dir, prod_registry, call_logger):
+    from test_p3_matcher import JD
+
     from recruitbot.stage1_parser.parser import ResumeParser
     from recruitbot.stage2_matcher.units import jd_clauses
-    from test_p3_matcher import JD
 
     p = ResumeParser(cfg, nlp).parse((fixtures_dir / "synthetic_resume_01.pdf").read_bytes(), "r.pdf")
     clauses = jd_clauses(JD, nlp, cfg)
@@ -456,10 +457,11 @@ def test_empty_kjd_raises(cfg, nlp, scorer, fixtures_dir):
 @pytest.mark.ollama
 @pytest.mark.models
 def test_real_llm_advice_validates_or_fails_honestly(cfg, nlp, scorer, fixtures_dir, prod_registry, call_logger):
+    from test_p3_matcher import JD
+
     from recruitbot.llm.factory import build_provider
     from recruitbot.stage1_parser.parser import ResumeParser
     from recruitbot.stage2_matcher.units import jd_clauses
-    from test_p3_matcher import JD
 
     p = ResumeParser(cfg, nlp).parse((fixtures_dir / "synthetic_resume_01.pdf").read_bytes(), "r.pdf")
     client = LLMClient(build_provider(cfg, False), prod_registry, call_logger, cfg.llm.json_retry_attempts)

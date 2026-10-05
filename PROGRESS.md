@@ -101,7 +101,7 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 - `prompts/ats_advice.txt` with the `<scratchpad>` instruction; the scratchpad is stripped before parsing and kept in the call log.
 
 **Test results**
-- `uv run pytest backend/tests/test_p4_ats.py` → **52 passed** (each of the 18 criteria on crafted inputs with hand-computed x; weights; A = 100 / 0 / 25; P4/L1 v=4 → 0.5; hypothesis: A bounded and monotonic in each x_i; metric regex inclusions/exclusions; advice validator rejects malformed JSON, unknown IDs, duplicates, missing IDs, multi-sentence and > 40-word advice; real-pipeline lemma/passive features; real Ollama advice run).
+- Full suite `uv run pytest backend/tests` → **205 passed**; `ruff check` clean. `test_p4_ats.py` alone → **52 passed** (each of the 18 criteria on crafted inputs with hand-computed x; weights; A = 100 / 0 / 25; P4/L1 v=4 → 0.5; hypothesis: A bounded and monotonic in each x_i; metric regex inclusions/exclusions; advice validator rejects malformed JSON, unknown IDs, duplicates, missing IDs, multi-sentence and > 40-word advice; real-pipeline lemma/passive features; real Ollama advice run).
 - Observed on the synthetic fixture with the real Llama model: advice JSON valid on the first attempt; one call took ≈ 67 s because the 4 GB RTX 3050 holds only 48 % of the model (52 % runs on CPU, per `ollama ps`).
 
 **Open questions**: none.
