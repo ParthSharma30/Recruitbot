@@ -261,7 +261,7 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 - [x] Runs fully offline with Ollama (network-block test passing).
 - [x] Evaluation harness complete, failing loudly without real data, producing provenance-stamped results and LaTeX tables.
 - [x] `docs/PAPER_DEVIATIONS.md` lists every difference.
-- [ ] `gitleaks detect` over the history — **not run locally**: gitleaks is not installed and installing it needs either admin rights (Chocolatey) or downloading the release binary, which needs the user's go-ahead. The CI `secrets` job runs gitleaks on every push; locally detect-secrets scanned every commit.
+- [x] No secrets anywhere in git history: `gitleaks detect --log-opts=--all` (gitleaks 8.30.1, official Windows release, SHA-256 verified against the release checksums, run from the session scratch folder — nothing installed) → **14 commits scanned, no leaks found** (2026-10-06).
 - [x] `PROGRESS.md` complete for every phase.
 
 **Open questions (consolidated)**
@@ -269,4 +269,3 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 2. `config/hypotheses.yaml` is a draft: review, edit and freeze (`status: frozen`, date) before collecting data.
 3. Resume-study input needs a `jd_file` per participant (not in the spec's column list) — confirm it matches the protocol.
 4. `docs/consent_text.md` is a placeholder pending ethics approval (the UI shows NOT APPROVED until `study.consent_approved: true`).
-5. Run `gitleaks detect` locally once gitleaks can be installed (see checklist).
