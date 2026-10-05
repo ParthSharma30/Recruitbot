@@ -1,0 +1,54 @@
+# JD boilerplate patterns (spec 7.1). One Python regex per line, matched case-insensitively with re.search
+# against each candidate JD clause. A clause matching any pattern is dropped.
+# Categories: equal-opportunity statements, benefits, salary, "about us", "how to apply".
+
+# --- equal opportunity / diversity statements
+\bequal (employment )?opportunit
+\b(eoe|eeo)\b
+\bwithout regard to\b
+\bregardless of (race|religion|gender|sex|caste|age|national origin|disability|sexual orientation)
+\b(committed|commitment) to (building |creating |fostering )?(a )?(diverse|diversity|inclusive|inclusion)
+\bdiversity,? (equity )?(and|&) inclusion\b
+\breasonable accommodations?\b
+\bprotected (veteran|characteristic|class)
+\bwe celebrate diversity\b
+\ball qualified applicants\b
+
+# --- benefits
+\b(what we offer|we offer|perks|benefits include|benefits package|our benefits|you will enjoy|you'll enjoy)\b
+\b(health|medical|dental|vision|life|group) (insurance|coverage|cover)\b
+\bpaid (time off|leave|holidays|vacation|parental leave)\b
+\bpto\b
+\b401\(?k\)?\b
+\bprovident fund\b
+\bgratuity\b
+\bwellness (program|programme|allowance|benefit)
+\b(stock options|esops?|equity grant|equity package|rsus)\b
+\b(free|catered|subsidi[sz]ed) (meals|lunch|food|snacks)\b
+\b(gym|learning|internet|work[- ]from[- ]home|relocation) (membership|allowance|stipend|budget|assistance)\b
+\bhybrid work(ing)? (policy|model|options?)\b
+
+# --- salary
+\b(salary|pay|compensation) (range|band|bracket|is|of)\b
+\b(competitive|attractive|market[- ]leading) (salary|pay|compensation|package|remuneration)\b
+\bctc\b
+\blpa\b
+\bper annum\b
+[$₹€£]\s?\d[\d,.]*\s?(k|lpa|lakhs?|lacs?|per|/)
+
+# --- about us
+^about (us|the company|our company|the team|the organi[sz]ation)\b
+\bwe are (a|an) (leading|fast[- ]growing|global|award[- ]winning|well[- ]funded|venture[- ]backed)\b
+\bfounded in (19|20)\d{2}\b
+\bheadquartered in\b
+\bour (mission|vision|values|culture|story) (is|are)\b
+\b(backed|funded) by\b
+
+# --- how to apply
+\bhow to apply\b
+\b(to apply|apply now|apply here|apply online|apply today|apply via|apply through|apply at)\b
+\b(send|email|submit|forward) (us )?(your )?(resume|cv|application|portfolio)\b
+\b(application deadline|last date to apply|closing date)\b
+\bshortlisted candidates\b
+\bvisit our (website|careers|career page)\b
+\bonly (shortlisted|selected) candidates will be contacted\b

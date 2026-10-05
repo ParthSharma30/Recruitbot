@@ -71,3 +71,22 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-Text-1, B-Parser-1…7, B-Lexicon-1, B-Lexicon-2.
+
+---
+
+## Phase P3 — Stage 2 semantic matcher and WSGS
+
+**Built**
+- `stage2_matcher/formulas.py`: w_k, WSGS_k, ŝ_k (max over units, clipped at 0), M, M_weighted (ablation only), gap ordering (WSGS desc, ties by smaller k), CRI and the strict readiness label.
+- `stage2_matcher/units.py`: resume units (experience bullets; skills lines, >12 comma items split into chunks of ≤6; project bullets when `include_projects`), JD clauses (bullets, spaCy sentences, ≥4 tokens, boilerplate regexes, order kept, `K == 0` → validation error).
+- `stage2_matcher/matcher.py`: batch encoding, s_ik = r_i·j_k, MatchResult (+ internals with M_weighted and the similarity matrix, never shown to users).
+- `embeddings.py`: all-mpnet-base-v2 with `normalize_embeddings=True` on CPU; `CachedEmbedder` (per-session cache).
+- `data/lexicons/jd_boilerplate_patterns.txt`.
+
+**Test results**
+- `uv run pytest backend/tests` → **153 passed**. P3 adds all Section 16 matcher tests (w_k 0.7 and 0.873111527; WSGS 0.0 / 0.105 / 0.2619334581; M = 0.4; CRI 0.69 → not_high; boundary 0.75 → not_high), hypothesis properties (0 ≤ WSGS_k ≤ (α+β)τ, WSGS non-increasing in ŝ, M and CRI in [0,1], gap list sorted), and deterministic encoding (identical arrays on two runs; identical MatchResult with and without the cache).
+- `ruff check` clean.
+
+**Open questions**: none.
+
+**Deviations introduced**: B-Matcher-1…4.
