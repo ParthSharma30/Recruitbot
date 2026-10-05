@@ -4,6 +4,68 @@ Every difference between the research paper and this implementation. Each entry 
 was done instead, why, and the impact on the paper's claims. Part A lists the deviations already known in spec
 Section 19. Part B lists deviations and interpretation decisions introduced during the build.
 
+## Index
+
+- A1. NER label set
+- A2. NER equation
+- A3. TSR
+- A4. ConversationChain
+- A5. Underspecified ATS criteria
+- A6. Lexicons
+- A7. Follow-up cap and session length
+- A8. Role of FAISS
+- A9. M clipping
+- A10. Hardware claims
+- A11. Chain-of-thought
+- B-Config-1. Configuration additions
+- B-Schema-1. Schema additions
+- B-LLM-1. Lenient JSON extraction
+- B-LLM-2. Retry prompt
+- B-Text-1. What "tokens" means for plain counts
+- B-Parser-1. Wrapped-line merge exclusions
+- B-Parser-2. Numbered bullet markers
+- B-Parser-3. Experience entries: company and title
+- B-Parser-4. Unmapped PDF glyphs
+- B-Parser-5. DOCX list paragraphs
+- B-Parser-6. Extracted character count
+- B-Parser-7. Entity spans
+- B-Lexicon-1. Skills lexicon curation
+- B-Lexicon-2. Undotted two-letter degrees
+- B-Matcher-1. JD paragraphs
+- B-Matcher-2. Boilerplate patterns
+- B-Matcher-3. Floating-point tolerance for CRI and ŝ
+- B-Matcher-4. No resume units
+- B-ATS-1. Keyword sets (κ)
+- B-ATS-2. Metric regexes are case-insensitive
+- B-ATS-3. Synonym application (K2)
+- B-ATS-4. Criterion details the table leaves open
+- B-ATS-5. Advice when nothing failed
+- B-Interview-1. ConversationChain wiring
+- B-Interview-2. Pointer semantics in Algorithm 1
+- B-Interview-3. Behavioral question assembly
+- B-Interview-4. Behavioral pool details
+- B-Interview-5. Regeneration of near-duplicates
+- B-Interview-6. Follow-up generation failure
+- B-Interview-7. Study control condition
+- B-Interview-8. Integration test size
+- B-Feedback-1. STAR extraction failure
+- B-Feedback-2. Empty answers
+- B-Feedback-3. Reference answer validation
+- B-Feedback-4. BERTScore implementation
+- B-Feedback-5. Explanation number check
+- B-Feedback-6. Lexicon tokenization
+- B-API-1. Endpoint and body additions
+- B-Privacy-1. Offline defaults and log hygiene
+- B-Frontend-1. Number display
+- B-Frontend-2. Study-mode inputs
+- B-LLM-3. JSON strings with raw line breaks
+- B-Interview-9. Repeated situational dilemmas
+- B-Feedback-7. Hedge words named in the retry message
+- B-Eval-1. Data-format details the spec leaves open
+- B-Eval-2. Matching-evaluation details
+- B-Eval-3. Statistics details
+- B-Eval-4. Sensitivity and ablation details
+
 ---
 
 ## Part A — Known deviations (spec Section 19)

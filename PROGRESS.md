@@ -240,3 +240,33 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: none beyond B-Eval-1 (rating key format).
+
+---
+
+## Phase P11 — Documentation, coverage, final checks
+
+**Built**
+- `README.md` (overview, requirements, quick start, `make` targets, evaluation, layout), `docs/ARCHITECTURE.md`, `docs/REPRODUCIBILITY.md` (pinned versions incl. the transformers 4.41.2 decision, model revisions and the Ollama digest, seeds/temperatures, `make reproduce`, platform notes, build hardware), `docs/DATA_HANDLING.md` (what is stored, where, for how long; what is transmitted under each provider; logs; "no formal privacy guarantee"), `docs/EVALUATION_PROTOCOL.md` (every procedure 15.1–15.8 in plain language, JD-selection template, parameter-provenance statement), `docs/ANNOTATION_GUIDE.md` (entity/section annotation, relevance judgments, recruiter and answer ratings), `docs/PAPER_DEVIATIONS.md` (index of all 59 entries: A1–A11 from spec Section 19, 48 build-time entries).
+- CI: added a frontend job (npm ci, `tsc --noEmit`, vitest, build) next to the backend and gitleaks jobs.
+
+**Test results**
+- `make coverage` (full backend suite incl. Ollama and model tests) → **297 passed** in 10 min 1 s; coverage of `backend/recruitbot` **97.86 %** (gate 85 %).
+- `make lint` clean (ruff + `tsc --noEmit`); `make frontend-test` → **15 passed**.
+- `results/` and `data/sessions/` contain only `.gitkeep`; no `.env` or secret files are tracked; detect-secrets baseline has 0 findings and the hook passed on every commit.
+
+**Final deliverables checklist (spec Section 18)**
+- [x] All five stages implemented per Sections 6–10, formulas matching the paper (differences listed in PAPER_DEVIATIONS).
+- [x] All Section 16 tests passing; coverage 97.86 % ≥ 85 %.
+- [x] API and frontend run locally with `make run`; no hardcoded or mock values in production paths (mocks/synthetic data only in `backend/tests/` and `frontend/src/__tests__/`).
+- [x] Runs fully offline with Ollama (network-block test passing).
+- [x] Evaluation harness complete, failing loudly without real data, producing provenance-stamped results and LaTeX tables.
+- [x] `docs/PAPER_DEVIATIONS.md` lists every difference.
+- [ ] `gitleaks detect` over the history — **not run locally**: gitleaks is not installed and installing it needs either admin rights (Chocolatey) or downloading the release binary, which needs the user's go-ahead. The CI `secrets` job runs gitleaks on every push; locally detect-secrets scanned every commit.
+- [x] `PROGRESS.md` complete for every phase.
+
+**Open questions (consolidated)**
+1. Parameter provenance (15.7): were α, λ, β, τ, γ, δ, φ chosen purely by design heuristics? The docs currently state only what the codebase can verify.
+2. `config/hypotheses.yaml` is a draft: review, edit and freeze (`status: frozen`, date) before collecting data.
+3. Resume-study input needs a `jd_file` per participant (not in the spec's column list) — confirm it matches the protocol.
+4. `docs/consent_text.md` is a placeholder pending ethics approval (the UI shows NOT APPROVED until `study.consent_approved: true`).
+5. Run `gitleaks detect` locally once gitleaks can be installed (see checklist).
