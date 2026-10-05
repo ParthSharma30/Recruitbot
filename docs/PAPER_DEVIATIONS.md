@@ -219,3 +219,18 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### B-Privacy-1. Offline defaults and log hygiene
 - **Implemented:** importing `recruitbot` sets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` unless the environment already sets them, so cached models are used and nothing is fetched at runtime (`make models` downloads beforehand). Loggers of libraries that log document content (pdfminer logs every PDF string at DEBUG; HTTP tracing libraries) are pinned to WARNING (`logging_policy.py`). The log-leak test found the pdfminer leak before this policy was added.
+
+### B-Frontend-1. Number display
+- **Implemented:** every number from the API is rendered with `String(value)` — full precision, no rounding, no substitution; `null` is shown as "unavailable". Component tests assert exact rendering. (The LLM coaching text may quote one-decimal values, which are the values it was given; see B-Feedback-5.)
+
+### B-Frontend-2. Study-mode inputs
+- **Implemented:** study mode (`?study=1`) asks for the participant ID, the condition and the session index (1–4) from the assignment sheet produced by `study_tools.py assign`, then shows the consent text with a "NOT APPROVED" banner until `study.consent_approved` is true. The SUS form appears on the Report page.
+
+### B-LLM-3. JSON strings with raw line breaks
+- **Found in the P8 end-to-end run:** Llama 3 put literal line breaks inside JSON string values; Python's strict parser rejected every attempt, so no reference answer was produced. `parse_json_object` now uses `json.loads(..., strict=False)`, which accepts control characters inside strings without changing content. Schema validation is unchanged.
+
+### B-Interview-9. Repeated situational dilemmas
+- **Found in the P8 end-to-end run:** with a fixed seed, the situational prompt for questions 2 and 3 was identical to that of question 1 except for the accepted list, so the model proposed the same dilemma again and both were dropped as near-duplicates (pool of 1 instead of 3). Two prompt-design changes: every rejected near-duplicate is added to the "do not repeat" list of all later generations, and each situational question is centred on a different JD clause (round-robin over clauses: "Centre the dilemma on this requirement: …"). After the change the same JD produced 3 distinct situational questions with no drops.
+
+### B-Feedback-7. Hedge words named in the retry message
+- **Found in the P8 end-to-end run:** the reference answer kept containing one hedge word and the retry message did not say which. The validation error now lists the hedge words found (e.g. `"could"`), which the retry prompt passes back to the model. The rule itself (no hedges) is unchanged.

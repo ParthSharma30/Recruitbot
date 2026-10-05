@@ -111,6 +111,13 @@ def test_parse_json_with_surrounding_sentence():
     assert parse_json_object('Here you go: {"a": [1, 2]} hope that helps') == {"a": [1, 2]}
 
 
+def test_parse_json_accepts_raw_newlines_inside_strings():
+    # Llama 3 often emits literal line breaks inside JSON string values (seen in the P8 end-to-end run).
+    raw = '{"reference_answer": "First line.\nSecond line."}'  # a literal newline inside the JSON string
+    assert "\n" in raw
+    assert parse_json_object(raw) == {"reference_answer": "First line.\nSecond line."}
+
+
 def test_parse_json_failure_raises():
     with pytest.raises(ValueError):
         parse_json_object("no json here")

@@ -3,7 +3,9 @@ You are a hiring manager preparing a situational interview question for the job 
 Write ONE situational question that presents a novel, realistic dilemma the candidate could face in this role, drawn from the job description, and asks how they would handle it.
 Job description (key clauses):
 {% for c in clauses %}- {{ c }}
-{% endfor %}{% if avoid %}
+{% endfor %}
+Centre the dilemma on this requirement: "{{ focus }}"
+{% if avoid %}
 Do not repeat or closely paraphrase any of these questions:
 {% for q in avoid %}- {{ q }}
 {% endfor %}{% endif %}

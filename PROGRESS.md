@@ -164,3 +164,36 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 **Open questions**: none.
 
 **Deviations introduced**: B-API-1, B-Privacy-1.
+
+---
+
+## Phase P8 — Frontend (React 18 + Vite + TypeScript strict + Tailwind)
+
+**Built** (`frontend/`)
+- Pages: **Home/Upload** (resume, JD, optional job title, "Run locally (default)" / "Allow cloud model" toggle — disabled when the server has no key, explicit warning that resume text would be sent to OpenAI), **Analysis** (M, A, κ, CRI + readiness; gap list ranked by WSGS with ŝ_k, w_k and the best-matching resume line; 18 criteria with x, weight, evidence and LLM advice only when valid; collapsible parsed sections with entities highlighted by label; parse warnings), **Interview** (chat with pool type, optional timer; after each answer: D_str, D_rel, D_spc, D_con, D_comp, SCS, counts, STAR spans highlighted in the answer, expandable reference answer, BERTScore labelled "semantic similarity to the reference answer", explanation; hidden feedback in the control condition; resumes a saved interview), **Report** (summary, per-answer scores, stage latencies, JSON export, "Delete my data"), **Study mode** `?study=1` (participant ID, condition, session index, consent text from `docs/consent_text.md` with a NOT APPROVED banner, SUS questionnaire).
+- Typed API client (`src/api.ts`), schema mirrors (`src/types.ts`); every API call has loading and error states (with retry where useful). Numbers render via `String(value)`.
+- `scripts/run_dev.py` (`make run`: backend on 127.0.0.1:8000 + Vite on 127.0.0.1:5173 with `/api` proxy). Makefile: `setup` installs the frontend, `test` runs vitest, `lint` runs `tsc --noEmit`.
+
+**Test results**
+- Frontend: `npm run test` → **15 passed** (scores rendered exactly as received; Num never rounds; 18 criteria + advice only when valid; gaps; feedback dims/D_comp/BERTScore exact and "unavailable" when null; STAR and entity highlighting; NOT APPROVED banner; Home local-by-default + cloud warning; Analysis error/retry state; study-mode consent gate). `tsc --noEmit` clean; `vite build` succeeds.
+- Backend: full suite rerun after the P8 fixes → **268 passed, 1 failed**: `test_wsgs_bounds` failed Hypothesis's timing-only `too_slow` health check while the dev servers and Ollama were loading the machine; it passes in isolation. The suite now loads a Hypothesis profile with `deadline=None` and `too_slow` suppressed (correctness checks unchanged); the property tests then pass (100 passed in the fast subset).
+
+**Manual end-to-end run on the synthetic resume** (2026-10-06, `make run`, local Llama 3 via Ollama; screenshots in `docs/screenshots/`)
+1. `01_home_upload.jpg` — Home with `synthetic_resume_01.pdf` attached (attached programmatically through a `DataTransfer` because the automation browser cannot open the OS file picker), JD and title filled; local model selected, cloud option disabled (no key).
+2. Clicked **Analyze** in the UI → loading states per stage → `02_analysis_scores_gaps.jpg`: M = 0.40350025842385934, A = 69.26824875773133, κ = 0.15384615384615385, CRI = 0.5336322615429137 (not high). These match `/report` byte-for-byte. Gap list: clause #3 (WSGS 0.0997695067099207), #2, #4.
+3. `03_analysis_criteria_advice.jpg` — criteria with evidence; failed criteria show Llama advice (status `valid`). `04_analysis_entities.jpg` — experience section with ORG/DATE/SKILL highlighting.
+4. Interview (session 1): pools built (6 technical, 2 behavioral, **1 situational**). `05_interview_feedback.jpg` — first answer scored D_comp 7.887918766105851, all four STAR spans verbatim, explanation from the LLM; **BERTScore unavailable** because the reference answer failed all 3 attempts.
+5. Findings and fixes during the run (each recorded as a deviation and covered by tests):
+   - React StrictMode ran the start effect twice → a second `/interview/start` got a correct 409 but the UI showed an error banner. Fixed: init runs once, and a 409 reloads the saved interview.
+   - Reference answer failed with "Invalid control character" (raw line breaks inside JSON strings) → B-LLM-3.
+   - Only 1 of 3 situational questions survived de-duplication → B-Interview-9.
+   - Reference retries did not name the offending hedge word → B-Feedback-7.
+6. Restarted with the fixes; session 2 (same resume/JD; setup calls made with curl, interview in the UI): pools 6/2/**3**, no drops. Answer 1 (vague, hedged): D_comp 3.7671595348656264, 3 hedges + 1 filler, max WSGS 0.067 < δ → no follow-up. Answer 2 (off-topic): max WSGS 0.27892846940812677 > δ → **follow-up generated** referencing the candidate's CI/CD bullet (retrieved by FAISS); reference answer valid, BERTScore 0.8219197988510132. `06_interview_followup.png`.
+   - Observation (not fixed, LLM limitation): the follow-up text attributes the CI/CD bullet to Wipro, but the resume places it at Infosys. Generated question wording can misattribute details; scores are unaffected.
+7. Ended the interview from the UI (`ended_by_user`). `07_report.png` — report with exact values and measured stage latency on this machine (e.g. stage3_ats 54.1 s, stage4_pools 93.4 s, stage5_feedback 157.1 s for the answer whose reference needed retries, 70.8 s for the next).
+8. `08_study_mode_consent.png` — study mode with the NOT APPROVED banner. Filled participant ID `SYNTH-P01`, agreed, submitted SUS (all items = 3) → stored score 50.0.
+9. **Delete my data** → session folder removed, `/report` → 404, app returned to Home. Demo session 1 deleted via the API. A scan of all dev-server logs found no resume, JD or answer text.
+
+**Open questions**: none.
+
+**Deviations introduced**: B-Frontend-1, B-Frontend-2, B-LLM-3, B-Interview-9, B-Feedback-7.

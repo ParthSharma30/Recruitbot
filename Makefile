@@ -3,7 +3,7 @@
 
 .PHONY: setup setup-python setup-frontend models check-env test test-fast test-ci coverage lint run reproduce frontend-test clean-results-check
 
-setup: setup-python models
+setup: setup-python models setup-frontend
 	uv run pre-commit install
 
 setup-python:
@@ -18,9 +18,10 @@ setup-frontend:
 check-env:
 	uv run python scripts/check_env.py
 
-# Full suite: unit + property + integration (needs Ollama and cached models).
+# Full suite: unit + property + integration (needs Ollama and cached models) + frontend component tests.
 test:
 	uv run pytest
+	uv run python scripts/frontend_cmd.py test
 
 # Unit tests only (no Ollama, no large models).
 test-fast:
@@ -35,6 +36,7 @@ coverage:
 
 lint:
 	uv run ruff check backend eval scripts
+	uv run python scripts/frontend_cmd.py lint
 
 frontend-test:
 	uv run python scripts/frontend_cmd.py test

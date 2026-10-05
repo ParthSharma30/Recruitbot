@@ -85,7 +85,7 @@ class FeedbackEngine:
         reference, ref_status = generate_reference(
             self.client, question.text, question.pool, [c.text for c in target_clauses],
             self.cfg.llm.temperature_generation, self.n_metric,
-            lambda t: self.n_hedge_filler(t)[0], fc.reference_min_metrics)
+            lambda t: [h.phrase for h in self.counter.find(t) if h.category == "hedge"], fc.reference_min_metrics)
         bscore = (bertscore_f1(answer, reference, fc.bertscore)
                   if (reference is not None and self.compute_bertscore) else None)
 

@@ -140,20 +140,25 @@ class PoolBuilder:
                                     validator=validator, purpose=purpose)
         return resp
 
-    def _generate_unique(self, kind: str, make: Any, accepted: list[str], events: list[dict], label: str) -> str | None:
-        """``make(avoid_extra)`` -> (text | None, error). Regenerate once on a near-duplicate, else drop."""
-        text, err = make([])
+    def _generate_unique(self, kind: str, make: Any, accepted: list[str], events: list[dict], label: str,
+                         rejected: list[str]) -> str | None:
+        """``make(avoid_extra)`` -> (text | None, error). Regenerate once on a near-duplicate, else drop.
+        Every rejected near-duplicate is remembered in ``rejected`` and listed as "do not repeat" in all later
+        prompts (with a fixed seed an identical prompt would otherwise reproduce the identical question)."""
+        text, err = make(list(rejected))
         if text is None:
             events.append({"event": "dropped_llm_failure", "pool": kind, "item": label, "error": err})
             return None
         if self._is_duplicate(text, accepted):
             events.append({"event": "regenerated_duplicate", "pool": kind, "item": label, "first_text": text})
-            text2, err2 = make([text])
+            rejected.append(text)
+            text2, err2 = make(list(rejected))
             if text2 is None:
                 events.append({"event": "dropped_llm_failure", "pool": kind, "item": label, "error": err2})
                 return None
             if self._is_duplicate(text2, accepted):
                 events.append({"event": "dropped_duplicate", "pool": kind, "item": label, "text": text2})
+                rejected.append(text2)
                 return None
             text = text2
         return text
@@ -164,6 +169,7 @@ class PoolBuilder:
         summary = resume_summary(parsed)
         events: list[dict[str, Any]] = []
         accepted: list[str] = []
+        rejected: list[str] = []
         pools: dict[str, list[Question]] = {"technical": [], "behavioral": [], "situational": []}
         counter = 0
 
@@ -184,7 +190,7 @@ class PoolBuilder:
                               lambda o: QuestionOut(question=validate_question_text(o.question, qmax)), "q_technical")
                 return (r.parsed.question, None) if r.ok else (None, r.error)
 
-            text = self._generate_unique("technical", make_t, accepted, events, skill)
+            text = self._generate_unique("technical", make_t, accepted, events, skill, rejected)
             if text is not None:
                 add("technical", text, targets)
 
@@ -204,7 +210,7 @@ class PoolBuilder:
                     return None, r.error
                 return self.registry.render("star_question_template", {"action": r.parsed.action})[1], None
 
-            text = self._generate_unique("behavioral", make_b, accepted, events, entry.id)
+            text = self._generate_unique("behavioral", make_b, accepted, events, entry.id, rejected)
             if text is not None:
                 add("behavioral", text, self.top_clauses(text, clauses, iv.target_clauses_per_question))
 
@@ -218,17 +224,19 @@ class PoolBuilder:
                 events.append({"event": "filled_from_behavioral_bank", "pool": "behavioral", "text": text})
                 add("behavioral", text, self.top_clauses(text, clauses, iv.target_clauses_per_question))
 
-        # Q_S: situational dilemmas drawn from the JD
+        # Q_S: situational dilemmas drawn from the JD; each centred on a different clause (round-robin)
         clause_texts_all = [c.text for c in clauses]
         for i in range(iv.pool_sizes.situational):
+            focus = clause_texts_all[i % len(clause_texts_all)]
 
-            def make_s(avoid_extra):
-                r = self._ask("q_situational", {"clauses": clause_texts_all, "avoid": accepted + avoid_extra},
+            def make_s(avoid_extra, focus=focus):
+                r = self._ask("q_situational", {"clauses": clause_texts_all, "focus": focus,
+                                                "avoid": accepted + avoid_extra},
                               QuestionOut, lambda o: QuestionOut(question=validate_question_text(o.question, qmax)),
                               "q_situational")
                 return (r.parsed.question, None) if r.ok else (None, r.error)
 
-            text = self._generate_unique("situational", make_s, accepted, events, f"situational_{i + 1}")
+            text = self._generate_unique("situational", make_s, accepted, events, f"situational_{i + 1}", rejected)
             if text is not None:
                 add("situational", text, self.top_clauses(text, clauses, iv.target_clauses_per_question))
 

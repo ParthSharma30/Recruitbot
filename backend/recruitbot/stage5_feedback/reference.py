@@ -38,7 +38,7 @@ class RefPlain(BaseModel):
         return self.reference_answer.strip()
 
 
-def make_validator(count_metrics: Callable[[str], int], count_hedges: Callable[[str], int], min_metrics: int):
+def make_validator(count_metrics: Callable[[str], int], find_hedges: Callable[[str], list[str]], min_metrics: int):
     def validate(obj: RefStar | RefPlain) -> str:
         text = obj.text()
         if not text:
@@ -47,22 +47,23 @@ def make_validator(count_metrics: Callable[[str], int], count_hedges: Callable[[
         if n_metric < min_metrics:
             raise ValueError(f"reference answer has {n_metric} quantified detail(s); at least {min_metrics} required "
                              "(use digits: %, currency, 3x, or a count followed by a unit)")
-        n_hedge = count_hedges(text)
-        if n_hedge:
-            raise ValueError(f"reference answer contains {n_hedge} hedge word(s); remove all hedging")
+        hedges = find_hedges(text)
+        if hedges:
+            words = ", ".join(sorted({f'"{h}"' for h in hedges}))
+            raise ValueError(f"reference answer contains {len(hedges)} hedge word(s) ({words}); rewrite without them")
         return text
     return validate
 
 
 def generate_reference(client: LLMClient | None, question: str, pool: str, clauses: list[str], temperature: float,
-                       count_metrics: Callable[[str], int], count_hedges: Callable[[str], int],
+                       count_metrics: Callable[[str], int], find_hedges: Callable[[str], list[str]],
                        min_metrics: int) -> tuple[str | None, str]:
     if client is None:
         return None, "invalid: no LLM client available"
     star = pool == "behavioral"
     resp = client.generate(PROMPT_ID, {"question": question, "pool": pool, "clauses": clauses, "star": star},
                            temperature, json_schema=RefStar if star else RefPlain,
-                           validator=make_validator(count_metrics, count_hedges, min_metrics),
+                           validator=make_validator(count_metrics, find_hedges, min_metrics),
                            purpose="reference_answer")
     if not resp.ok:
         return None, f"invalid: {resp.error}"
