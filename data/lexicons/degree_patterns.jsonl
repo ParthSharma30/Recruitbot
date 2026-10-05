@@ -1,0 +1,98 @@
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?tech\\.?$"}}], "id": "degree_000"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^tech\\.?$"}}], "id": "degree_001"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^tech\\.?$"}}], "id": "degree_002"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.e\\.?$"}}], "id": "degree_003"}
+{"label": "DEGREE", "pattern": [{"ORTH": "BE"}], "id": "degree_004"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^e\\.?$"}}], "id": "degree_005"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^e\\.?$"}}], "id": "degree_006"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?sc\\.?$"}}], "id": "degree_007"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^sc\\.?$"}}], "id": "degree_008"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^sc\\.?$"}}], "id": "degree_009"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.s\\.?$"}}], "id": "degree_010"}
+{"label": "DEGREE", "pattern": [{"ORTH": "BS"}], "id": "degree_011"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^s\\.?$"}}], "id": "degree_012"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^s\\.?$"}}], "id": "degree_013"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.a\\.?$"}}], "id": "degree_014"}
+{"label": "DEGREE", "pattern": [{"ORTH": "BA"}], "id": "degree_015"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^a\\.?$"}}], "id": "degree_016"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^a\\.?$"}}], "id": "degree_017"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?b\\.?a\\.?$"}}], "id": "degree_018"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?com\\.?$"}}], "id": "degree_019"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^com\\.?$"}}], "id": "degree_020"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^com\\.?$"}}], "id": "degree_021"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?c\\.?a\\.?$"}}], "id": "degree_022"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?arch\\.?$"}}], "id": "degree_023"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^arch\\.?$"}}], "id": "degree_024"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^arch\\.?$"}}], "id": "degree_025"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?pharm\\.?$"}}], "id": "degree_026"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^pharm\\.?$"}}], "id": "degree_027"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^pharm\\.?$"}}], "id": "degree_028"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?des\\.?$"}}], "id": "degree_029"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^des\\.?$"}}], "id": "degree_030"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^des\\.?$"}}], "id": "degree_031"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?ed\\.?$"}}], "id": "degree_032"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.$"}}, {"LOWER": {"REGEX": "^ed\\.?$"}}], "id": "degree_033"}
+{"label": "DEGREE", "pattern": [{"LOWER": "b"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^ed\\.?$"}}], "id": "degree_034"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^ll\\.?b\\.?$"}}], "id": "degree_035"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^ll\\.$"}}, {"LOWER": {"REGEX": "^b\\.?$"}}], "id": "degree_036"}
+{"label": "DEGREE", "pattern": [{"LOWER": "ll"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^b\\.?$"}}], "id": "degree_037"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?b\\.?b\\.?s\\.?$"}}], "id": "degree_038"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^b\\.?d\\.?s\\.?$"}}], "id": "degree_039"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?tech\\.?$"}}], "id": "degree_040"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^tech\\.?$"}}], "id": "degree_041"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^tech\\.?$"}}], "id": "degree_042"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.e\\.?$"}}], "id": "degree_043"}
+{"label": "DEGREE", "pattern": [{"ORTH": "ME"}], "id": "degree_044"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^e\\.?$"}}], "id": "degree_045"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^e\\.?$"}}], "id": "degree_046"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?sc\\.?$"}}], "id": "degree_047"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^sc\\.?$"}}], "id": "degree_048"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^sc\\.?$"}}], "id": "degree_049"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.s\\.?$"}}], "id": "degree_050"}
+{"label": "DEGREE", "pattern": [{"ORTH": "MS"}], "id": "degree_051"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^s\\.?$"}}], "id": "degree_052"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^s\\.?$"}}], "id": "degree_053"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.a\\.?$"}}], "id": "degree_054"}
+{"label": "DEGREE", "pattern": [{"ORTH": "MA"}], "id": "degree_055"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^a\\.?$"}}], "id": "degree_056"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^a\\.?$"}}], "id": "degree_057"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?b\\.?a\\.?$"}}], "id": "degree_058"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?c\\.?a\\.?$"}}], "id": "degree_059"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?com\\.?$"}}], "id": "degree_060"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^com\\.?$"}}], "id": "degree_061"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^com\\.?$"}}], "id": "degree_062"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?phil\\.?$"}}], "id": "degree_063"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^phil\\.?$"}}], "id": "degree_064"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^phil\\.?$"}}], "id": "degree_065"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?pharm\\.?$"}}], "id": "degree_066"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^pharm\\.?$"}}], "id": "degree_067"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^pharm\\.?$"}}], "id": "degree_068"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?des\\.?$"}}], "id": "degree_069"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^des\\.?$"}}], "id": "degree_070"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^des\\.?$"}}], "id": "degree_071"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.?ed\\.?$"}}], "id": "degree_072"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^m\\.$"}}, {"LOWER": {"REGEX": "^ed\\.?$"}}], "id": "degree_073"}
+{"label": "DEGREE", "pattern": [{"LOWER": "m"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^ed\\.?$"}}], "id": "degree_074"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^ll\\.?m\\.?$"}}], "id": "degree_075"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^ll\\.$"}}, {"LOWER": {"REGEX": "^m\\.?$"}}], "id": "degree_076"}
+{"label": "DEGREE", "pattern": [{"LOWER": "ll"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^m\\.?$"}}], "id": "degree_077"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^p\\.?g\\.?d\\.?m\\.?$"}}], "id": "degree_078"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^p\\.?g\\.?d\\.?b\\.?a\\.?$"}}], "id": "degree_079"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^ph\\.?d\\.?$"}}], "id": "degree_080"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^ph\\.$"}}, {"LOWER": {"REGEX": "^d\\.?$"}}], "id": "degree_081"}
+{"label": "DEGREE", "pattern": [{"LOWER": "ph"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^d\\.?$"}}], "id": "degree_082"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^d\\.?phil\\.?$"}}], "id": "degree_083"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"REGEX": "^d\\.$"}}, {"LOWER": {"REGEX": "^phil\\.?$"}}], "id": "degree_084"}
+{"label": "DEGREE", "pattern": [{"LOWER": "d"}, {"ORTH": "."}, {"LOWER": {"REGEX": "^phil\\.?$"}}], "id": "degree_085"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["bachelor", "bachelors"]}}, {"LOWER": {"IN": ["'s", "’s"]}, "OP": "?"}, {"LOWER": {"IN": ["of", "in"]}}, {"IS_ALPHA": true, "IS_LOWER": false, "OP": "+"}], "id": "degree_086"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["bachelor", "bachelors"]}}, {"LOWER": {"IN": ["'s", "’s"]}, "OP": "?"}, {"LOWER": "degree"}], "id": "degree_087"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["master", "masters"]}}, {"LOWER": {"IN": ["'s", "’s"]}, "OP": "?"}, {"LOWER": {"IN": ["of", "in"]}}, {"IS_ALPHA": true, "IS_LOWER": false, "OP": "+"}], "id": "degree_088"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["master", "masters"]}}, {"LOWER": {"IN": ["'s", "’s"]}, "OP": "?"}, {"LOWER": "degree"}], "id": "degree_089"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["associate", "associates"]}}, {"LOWER": {"IN": ["'s", "’s"]}, "OP": "?"}, {"LOWER": {"IN": ["of", "in"]}}, {"IS_ALPHA": true, "IS_LOWER": false, "OP": "+"}], "id": "degree_090"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["associate", "associates"]}}, {"LOWER": {"IN": ["'s", "’s"]}, "OP": "?"}, {"LOWER": "degree"}], "id": "degree_091"}
+{"label": "DEGREE", "pattern": [{"LOWER": "doctor"}, {"LOWER": "of"}, {"IS_ALPHA": true, "IS_LOWER": false, "OP": "+"}], "id": "degree_092"}
+{"label": "DEGREE", "pattern": [{"LOWER": "doctorate"}], "id": "degree_093"}
+{"label": "DEGREE", "pattern": [{"LOWER": {"IN": ["post", "pg"]}}, {"LOWER": "graduate", "OP": "?"}, {"LOWER": "diploma"}], "id": "degree_094"}
+{"label": "DEGREE", "pattern": [{"LOWER": "postgraduate"}, {"LOWER": "diploma"}], "id": "degree_095"}
+{"label": "DEGREE", "pattern": [{"LOWER": "diploma"}, {"LOWER": "in"}, {"IS_ALPHA": true, "IS_LOWER": false, "OP": "+"}], "id": "degree_096"}
+{"label": "DEGREE", "pattern": [{"LOWER": "diploma"}], "id": "degree_097"}

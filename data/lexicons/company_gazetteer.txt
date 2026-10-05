@@ -1,0 +1,798 @@
+1mg
+3i infotech
+3m
+abb
+abbott
+acc
+accenture
+accor
+acer
+acko
+adani enterprises
+adani green energy
+adani group
+adani ports
+adani power
+adidas
+aditya birla group
+adobe
+adyen
+affle
+aig
+air india
+airbnb
+airbus
+airtel
+akasa air
+alibaba
+alkem
+allianz
+alphabet
+amazon
+amazon web services
+ambuja cements
+amd
+american airlines
+american express
+american international group
+amgen
+amul
+angel one
+apollo
+apollo hospitals
+apple
+arvind
+ashok leyland
+asian paints
+aster dm healthcare
+astrazeneca
+asus
+at&t
+ather energy
+atlassian
+atos
+au small finance bank
+audi
+aurobindo pharma
+autodesk
+avenue supermarts
+axa
+axis bank
+bae systems
+baidu
+bain
+bain & company
+bajaj allianz
+bajaj auto
+bajaj electricals
+bajaj finance
+bajaj finserv
+baker hughes
+balaji telefilms
+bandhan bank
+bank of america
+bank of baroda
+bank of india
+barbeque nation
+barclays
+bata
+baxter
+bayer
+bcg
+bel
+bennett coleman
+berger paints
+berkshire hathaway
+bharat biotech
+bharat electronics
+bharat heavy electricals
+bharti airtel
+bhel
+big bazaar
+bigbasket
+billdesk
+binance
+biocon
+birlasoft
+bisleri
+bits pilani
+blackbuck
+blackrock
+blinkit
+block
+bloomberg
+blue dart
+bmw
+bnp paribas
+boat
+boeing
+booking.com
+bookmyshow
+bosch
+boston consulting group
+boston scientific
+box
+bp
+bpcl
+brigade group
+bristol myers squibb
+britannia
+british airways
+broadcom
+broadridge
+browserstack
+bse
+bsnl
+byju's
+byjus
+bytedance
+c-dac
+cadila
+cams
+canara bank
+canon
+capgemini
+cardekho
+care ratings
+cars24
+caterpillar
+cdac
+cdsl
+cgi
+chainalysis
+chargebee
+charles schwab
+check point
+chevron
+chime
+cii
+cipla
+cisco
+cisco systems
+citi
+citibank
+citigroup
+cleartrip
+cloudflare
+club mahindra
+cme group
+coal india
+coca-cola
+coforge
+cognizant
+coinbase
+colgate-palmolive
+concentrix
+consensys
+costco
+country delight
+coursera
+cox & kings
+cred
+credit suisse
+crisil
+croma
+crompton
+crowdstrike
+cummins
+cyient
+dabur
+dailyhunt
+daimler
+danaher
+darwinbox
+databricks
+datadog
+deccan herald
+deere
+delhivery
+dell
+dell technologies
+deloitte
+delta
+deutsche bank
+deutsche borse
+devyani international
+dhl
+digit insurance
+disney star
+divi's laboratories
+dlf
+dmart
+domino's
+dr reddy's laboratories
+dr. reddy's
+drdo
+dream11
+droom
+dropbox
+druva
+dunzo
+dxc technology
+ecom express
+economic times
+eicher motors
+elastic
+eli lilly
+emami
+emerson
+emirates
+endava
+epam
+epam systems
+ericsson
+ernst & young
+eruditus
+escorts kubota
+euronext
+exl
+exlservice
+expedia
+exxonmobil
+ey
+facebook
+federal bank
+fedex
+ferrari
+fiat
+ficci
+fidelity
+firstsource
+fis
+fiserv
+fitch
+flipkart
+force motors
+ford
+forrester
+fortinet
+fortis
+fortis healthcare
+fractal analytics
+freshworks
+fujitsu
+future group
+gaana
+gail
+games24x7
+gartner
+gcmmf
+ge
+ge healthcare
+general electric
+general motors
+genpact
+gilead
+glance
+glaxosmithkline
+glenmark
+global payments
+globant
+go digit
+godrej
+godrej consumer products
+godrej properties
+goibibo
+gojek
+goldman sachs
+google
+grab
+grasim
+great learning
+grofers
+groww
+gsk
+h&m
+hal
+haldiram's
+halliburton
+happiest minds
+havells
+hcl technologies
+hcltech
+hdfc
+hdfc bank
+hdfc life
+hero motocorp
+hewlett packard enterprise
+hexaware
+hike
+hilton
+hindalco
+hindustan aeronautics
+hindustan times
+hindustan unilever
+hindustan zinc
+hitachi
+home depot
+honda
+honeywell
+hotstar
+hp
+hpcl
+hpe
+hsbc
+huawei
+hul
+hyatt
+hyundai
+ibm
+ice
+icertis
+icici
+icici bank
+icici prudential
+icra
+idc
+idfc first bank
+ihcl
+ihg
+iifl
+iiit hyderabad
+iim ahmedabad
+iim bangalore
+iim calcutta
+iisc
+iit bombay
+iit delhi
+iit kanpur
+iit kharagpur
+iit madras
+ikea
+india today
+indiamart
+indian bank
+indian hotels company
+indian institute of science
+indian oil
+indian railways
+indigo
+inditex
+indusind bank
+info edge
+infoedge
+infosys
+infosys bpm
+inmobi
+inox
+inshorts
+instagram
+intel
+intellect design arena
+interglobe aviation
+intuit
+iocl
+ipsos
+irctc
+isro
+itc
+itc hotels
+ixigo
+jd.com
+jindal steel
+jio
+jio platforms
+jiocinema
+jiosaavn
+john deere
+johnson & johnson
+johnson controls
+jp morgan
+jpmorgan
+jpmorgan chase
+jsw
+jsw steel
+jubilant foodworks
+justdial
+jyothy labs
+kantar
+kaspersky
+kfc
+kfintech
+kia
+klarna
+kotak
+kotak mahindra bank
+kpit technologies
+kpmg
+kraft heinz
+kraken
+l&t
+l&t technology services
+l'oreal
+landmark group
+larsen & toubro
+larsen & toubro infotech
+latentview
+leela palaces
+lemon tree hotels
+lenovo
+lenskart
+lg
+lg electronics
+lic
+licious
+life insurance corporation
+lifestyle
+linkedin
+lockheed martin
+lodha
+london stock exchange
+lti
+ltimindtree
+lufthansa
+lupin
+lvmh
+lyft
+maersk
+mahindra
+mahindra & mahindra
+mahindra group
+mahindra holidays
+makemytrip
+mamaearth
+manipal hospitals
+marico
+marriott
+mars
+maruti suzuki
+mastek
+mastercard
+max healthcare
+max life
+mcafee
+mcdonald's
+mckinsey
+mckinsey & company
+mcx
+medplus
+medtronic
+meesho
+mercadolibre
+mercedes-benz
+merck
+meta
+metlife
+microsoft
+mindtree
+mizuho
+mobikwik
+mondelez
+moneycontrol
+mongodb inc
+monzo
+moody's
+morgan stanley
+morningstar
+mother dairy
+motilal oswal
+mphasis
+mpl
+msci
+mtnl
+mu sigma
+munich re
+myntra
+n26
+nabard
+narayana health
+nasdaq
+naspers
+nasscom
+national informatics centre
+national stock exchange
+naukri
+nazara
+ncdex
+ndtv
+nec
+nestle
+nestle india
+netflix
+netmeds
+network18
+newgen software
+nhpc
+nic
+nielsen
+niit technologies
+nike
+nikon
+nissan
+nit trichy
+niti aayog
+nmdc
+nokia
+nomura
+northern trust
+northrop grumman
+norton
+novartis
+nsdl
+nse
+ntpc
+ntt data
+nucleus
+nucleus software
+nvidia
+nykaa
+nyse
+oberoi hotels
+oberoi realty
+okta
+ola
+ola cabs
+ola electric
+ola krutrim
+one97 communications
+oneplus
+ongc
+oppo
+oracle
+oracle financial services
+orange
+oyo
+oyo rooms
+p&g
+page industries
+palantir
+palo alto networks
+panasonic
+pantaloons
+parle
+parle agro
+patanjali
+paypal
+paytm
+pepsico
+persistent systems
+pfizer
+pharmeasy
+philips
+phonepe
+physicswallah
+pidilite
+pine labs
+pinterest
+piramal
+piramal group
+pnb
+policybazaar
+polycab
+porsche
+postman inc
+power grid
+practo
+prestige group
+pricewaterhousecoopers
+procter & gamble
+prosus
+prudential
+publicis sapient
+puma
+punjab national bank
+pvr
+pvr inox
+pwc
+qatar airways
+qualcomm
+quantiphi
+quess corp
+rakuten
+ramco systems
+rapido
+raymond
+raytheon
+razorpay
+rbi
+rbl bank
+red hat
+reddit
+refinitiv
+relaxo
+reliance
+reliance industries
+reliance jio
+reliance retail
+renault
+reserve bank of india
+reuters
+revolut
+ripple
+rivigo
+robert bosch
+robinhood
+roche
+rockwell automation
+rolls-royce
+route mobile
+royal enfield
+s&p global
+safran
+sail
+salesforce
+samsung
+samsung electronics
+sanofi
+sap
+saregama
+sasken
+saudi aramco
+sbi
+sbi life
+schlumberger
+schneider electric
+sea limited
+sebi
+serum institute of india
+servicenow
+shadowfax
+sharechat
+shell
+shopee
+shopify
+shoppers stop
+shree cement
+sidbi
+siemens
+siemens india
+sigmoid
+simplilearn
+singapore airlines
+slack technologies
+snap
+snapdeal
+snowflake
+sobha
+societe generale
+sonata software
+sony
+sony pictures networks india
+sonyliv
+sophos
+sotc
+spacex
+spicejet
+spinny
+splunk
+spotify
+square
+standard chartered
+star health
+star india
+starbucks
+state bank of india
+state street
+statista
+steel authority of india
+stellantis
+stripe
+stryker
+subway
+sugar cosmetics
+sun pharma
+sun pharmaceutical
+swiggy
+swiss re
+symantec
+t-mobile
+t-series
+taj hotels
+tanishq
+tanla platforms
+target
+tata 1mg
+tata aig
+tata capital
+tata communications
+tata consultancy services
+tata consumer products
+tata elxsi
+tata group
+tata motors
+tata power
+tata projects
+tata realty
+tata starbucks
+tata steel
+tata tea
+tcs
+tcs bancs
+tech mahindra
+telefonica
+teleperformance
+tencent
+tesla
+texas instruments
+thales
+the hindu
+thermo fisher scientific
+thomas cook india
+thomson reuters
+thoughtworks
+tifr
+tiger analytics
+tiktok
+times group
+times of india
+titan
+titan company
+torrent pharma
+toshiba
+totalenergies
+toyota
+transferwise
+tredence
+trent
+tvs motor
+twilio
+twitter
+uber
+uber india
+ubs
+udemy
+uidai
+ultratech cement
+unacademy
+unilever
+union bank of india
+united airlines
+upgrad
+ups
+upstox
+urban company
+ust
+ust global
+v-mart
+vanguard
+vardhman
+vedanta
+vedantu
+verizon
+verse innovation
+viacom18
+visa
+vistara
+vivo
+vmware
+vodafone
+vodafone idea
+volkswagen
+voltas
+volvo
+walmart
+wells fargo
+welspun
+westlife development
+westside
+whatsapp
+wipro
+wipro consumer care
+wise
+wns
+workday
+worldpay
+wynk
+x corp
+xiaomi
+xpressbees
+yandex
+yash raj films
+yatra
+yes bank
+yum brands
+zara
+zee entertainment
+zee5
+zensar
+zepto
+zerodha
+zoho
+zoho corporation
+zomato
+zoom
+zscaler
+zte
+zurich insurance
+zydus
+zydus lifesciences

@@ -1,0 +1,136 @@
+# Header dictionary H for the structural pass (spec 6.2).
+# Exactly 112 unique normalized header strings (lower-cased, tokens [a-z0-9&+#]+ joined by one space),
+# each mapped to one canonical section. Asserted by backend/tests/test_p2_parser.py.
+headers:
+  # contact (5)
+  contact: contact
+  contact information: contact
+  contact details: contact
+  personal information: contact
+  personal details: contact
+  # summary (8)
+  summary: summary
+  professional summary: summary
+  career summary: summary
+  profile: summary
+  professional profile: summary
+  executive summary: summary
+  about me: summary
+  summary of qualifications: summary
+  # objective (4)
+  objective: objective
+  career objective: objective
+  professional objective: objective
+  career goal: objective
+  # experience (12)
+  experience: experience
+  work experience: experience
+  professional experience: experience
+  work history: experience
+  employment history: experience
+  employment: experience
+  relevant experience: experience
+  career history: experience
+  professional background: experience
+  internships: experience
+  internship experience: experience
+  industry experience: experience
+  # education (9)
+  education: education
+  academic background: education
+  educational background: education
+  academic qualifications: education
+  educational qualifications: education
+  qualifications: education
+  academic history: education
+  education and training: education
+  academic profile: education
+  # skills (12)
+  skills: skills
+  technical skills: skills
+  core competencies: skills
+  key skills: skills
+  competencies: skills
+  skill set: skills
+  areas of expertise: skills
+  expertise: skills
+  technical proficiencies: skills
+  tools and technologies: skills
+  technologies: skills
+  soft skills: skills
+  # projects (7)
+  projects: projects
+  personal projects: projects
+  academic projects: projects
+  key projects: projects
+  project experience: projects
+  selected projects: projects
+  side projects: projects
+  # certifications (6)
+  certifications: certifications
+  certificates: certifications
+  licenses and certifications: certifications
+  professional certifications: certifications
+  licenses: certifications
+  certifications and training: certifications
+  # awards (5)
+  awards: awards
+  honors and awards: awards
+  honors: awards
+  awards and recognition: awards
+  scholarships: awards
+  # publications (4)
+  publications: publications
+  papers: publications
+  research publications: publications
+  conference presentations: publications
+  # volunteering (5)
+  volunteering: volunteering
+  volunteer experience: volunteering
+  volunteer work: volunteering
+  community service: volunteering
+  social work: volunteering
+  # leadership (4)
+  leadership: leadership
+  leadership experience: leadership
+  positions of responsibility: leadership
+  leadership roles: leadership
+  # activities (6)
+  activities: activities
+  extracurricular activities: activities
+  co curricular activities: activities
+  extra curricular activities: activities
+  clubs and societies: activities
+  student activities: activities
+  # languages (3)
+  languages: languages
+  language skills: languages
+  spoken languages: languages
+  # interests (4)
+  interests: interests
+  hobbies: interests
+  hobbies and interests: interests
+  personal interests: interests
+  # references (3)
+  references: references
+  referees: references
+  references available upon request: references
+  # coursework (4)
+  coursework: coursework
+  relevant coursework: coursework
+  courses: coursework
+  academic coursework: coursework
+  # research (3)
+  research: research
+  research experience: research
+  research projects: research
+  # achievements (5)
+  achievements: achievements
+  key achievements: achievements
+  accomplishments: achievements
+  notable achievements: achievements
+  career highlights: achievements
+  # training (3)
+  training: training
+  professional development: training
+  workshops: training
