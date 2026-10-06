@@ -41,7 +41,6 @@ EXPECTED_PACKAGES: list[tuple[str, str]] = [
     ("scikit-learn", ""),
     ("scipy", ""),
     ("statsmodels", ""),
-    ("pingouin", ""),
     ("rank-bm25", ""),
     ("textstat", ""),
     ("pandas", ""),

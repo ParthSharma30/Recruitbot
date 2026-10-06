@@ -68,7 +68,9 @@ def stability(runs: pd.DataFrame) -> dict[str, float]:
     all_same = per.apply(lambda g: g[list(STAR_KEYS)].drop_duplicates().shape[0] == 1, include_groups=False)
     icc_val = float("nan")
     complete = valid.groupby("answer_id").filter(lambda g: g["run"].nunique() == runs["run"].nunique())
-    if complete["answer_id"].nunique() >= 3 and complete["SCS"].std() > 0:
+    # P13.4: exact "no variance" check (a float std of identical values can be 1e-17 > 0, which made the old
+    # library report a meaningless ICC of 1.0); with no variance the ICC is undefined and reported as NaN
+    if complete["answer_id"].nunique() >= 3 and complete["SCS"].nunique() > 1:
         icc_val = icc(complete, "answer_id", "run", "SCS", "2,1")[0]
     return {"n_answers": int(runs["answer_id"].nunique()), "runs_per_answer": int(runs["run"].nunique()),
             "extraction_valid_rate": float(runs["valid"].mean()), "mean_sd_scs": float(sd.mean()),

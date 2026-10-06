@@ -14,7 +14,6 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-import krippendorff
 import numpy as np
 import pandas as pd
 from rank_bm25 import BM25Okapi
@@ -31,6 +30,7 @@ from recruitbot.stage2_matcher.matcher import match_units
 from recruitbot.stage2_matcher.units import jd_clauses, resume_units
 
 from .common import DataMissingError, Run, cli, read_csv, require_dir, start_run
+from .reliability import krippendorff_alpha
 from .stats import bootstrap_ci, fisher_z_mean
 
 KS = (1, 3, 5)
@@ -161,7 +161,7 @@ def load_matching_data(run: Run):
 def agreement(judg: pd.DataFrame) -> dict[str, float]:
     judg = judg.assign(item=judg["jd_id"].astype(str) + "|" + judg["res_id"].astype(str))
     table = judg.pivot_table(index="rater_id", columns="item", values="grade", aggfunc="first")
-    alpha = (float(krippendorff.alpha(reliability_data=table.to_numpy(dtype=float), level_of_measurement="ordinal"))
+    alpha = (krippendorff_alpha(table.to_numpy(dtype=float), "ordinal")  # eval/reliability.py (P13.4)
              if table.shape[0] >= 2 else float("nan"))
     return {"krippendorff_alpha_ordinal": alpha, "n_raters": int(table.shape[0]), "n_items": int(table.shape[1])}
 

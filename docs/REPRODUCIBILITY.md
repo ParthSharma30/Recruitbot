@@ -19,7 +19,8 @@ Frontend dependencies are locked in `frontend/package-lock.json` (`npm ci`).
 | faiss-cpu | 1.7.4 |
 | numpy | 1.26.4 (thinc 8.2 and faiss 1.7.4 need numpy < 2) |
 | bert-score | 0.3.13 |
-| scikit-learn, scipy, statsmodels, pingouin, pandas | 1.9.1, 1.17.1, 0.15.0, 0.6.1, 3.0.6 |
+| scikit-learn, scipy, statsmodels, pandas | 1.9.1, 1.17.1, 0.15.0, 3.0.6 |
+| ICC and Krippendorff's α | own implementation, `eval/reliability.py` (Phase P13.4; replaced pingouin 0.6.1 and krippendorff 0.8.2) |
 | React / Vite / TypeScript / Tailwind / Vitest | 18.3.1 / 5.4.21 / 5.9.3 / 3.4.19 / 2.1.9 |
 | Ollama | 0.12.0 |
 

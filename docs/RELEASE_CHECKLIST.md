@@ -13,7 +13,8 @@ Run through every item before publishing the repository or archiving a release.
 - [ ] **Lexicons and prompts included:** `git ls-files data/lexicons prompts` lists all lexicon files and every prompt,
       including `prompts/variants/`.
 - [ ] **Licences:** `LICENSE` (Apache-2.0), `NOTICE`, `THIRD_PARTY_NOTICES.md` regenerated with
-      `uv run python scripts/third_party_notices.py` (no "to verify" entries left, or each one resolved), and
+      `uv run python scripts/third_party_notices.py` (no "to verify" entries left, or each one resolved; its
+      "Copyleft check" lists **no** copyleft-only package, and any licence-choice package is verified by hand), and
       `licenses/META_LLAMA_3_COMMUNITY_LICENSE.txt` present.
 - [ ] **Attribution:** "Built with Meta Llama 3" in the README, the application footer and the paper's
       acknowledgments (`docs/PAPER_TEXT_SNIPPETS.md`).

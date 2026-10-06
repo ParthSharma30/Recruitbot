@@ -26,7 +26,7 @@ LLAMA_LICENSE_COPY = ROOT / "licenses" / "META_LLAMA_3_COMMUNITY_LICENSE.txt"
 
 PY_PACKAGES = ["fastapi", "uvicorn", "pydantic", "spacy", "spacy-transformers", "thinc", "sentence-transformers",
                "transformers", "tokenizers", "huggingface-hub", "torch", "numpy", "scipy", "scikit-learn", "pandas",
-               "statsmodels", "pingouin", "krippendorff", "rank-bm25", "textstat", "matplotlib", "langchain",
+               "statsmodels", "rank-bm25", "textstat", "matplotlib", "langchain",
                "langchain-core", "langchain-community", "langchain-openai", "openai", "faiss-cpu", "pdfplumber",
                "pdfminer.six", "python-docx", "bert-score", "reportlab", "jinja2", "pyyaml", "httpx",
                "python-multipart", "pytest", "hypothesis", "detect-secrets", "ruff"]
@@ -134,6 +134,61 @@ def npm_license(pkg: str) -> tuple[str, str, str]:
     return data.get("version", "?"), normalize(lic) if lic else "to verify", "node_modules package.json"
 
 
+# Packages whose metadata lists a copyleft licence among several, checked by hand: the licence text offers a choice,
+# and RecruitBot uses the permissive option. Anything else that mentions GPL is reported as copyleft.
+VERIFIED_CHOICE = {
+    "pyphen": "LICENSE file: 'Pyphen is released under the GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-license' -> used under "
+              "MPL 1.1; the only dictionary RecruitBot uses (hyph_en_US.dic, via textstat) is 'BSD-style' "
+              "(README_hyph_en_US.txt). Transitive dependency of textstat (ATS criterion L4).",
+}
+
+_COPYLEFT = re.compile(r"\b(?:A|L)?GPL|GNU (?:Lesser |Library |Affero )?General Public", re.IGNORECASE)
+_PERMISSIVE_CHOICE = re.compile(r"\b(?:MIT|BSD|Apache|ISC|MPL)\b", re.IGNORECASE)
+
+
+def _licence_texts_py(md) -> list[str]:
+    texts = [md.get("License-Expression") or "", (md.get("License") or "").splitlines()[0] if md.get("License") else ""]
+    texts += [c for c in md.get_all("Classifier") or [] if c.startswith("License ::")]
+    return [t for t in texts if t]
+
+
+def copyleft_scan() -> dict[str, list[tuple[str, str, str]]]:
+    """Every installed Python distribution (direct and transitive) and every npm package in frontend/node_modules
+    whose licence metadata mentions GPL/LGPL/AGPL. 'choice' = offered under a permissive licence as well (e.g.
+    "MIT OR GPL-3.0"), so no copyleft obligation applies when the permissive option is used."""
+    found: dict[str, list[tuple[str, str, str]]] = {"python": [], "python_choice": [], "npm": [], "npm_choice": []}
+    seen = set()
+    for dist in metadata.distributions():
+        name = (dist.metadata.get("Name") or "").lower()
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        hits = [t for t in _licence_texts_py(dist.metadata) if _COPYLEFT.search(t)]
+        if hits:
+            if name in VERIFIED_CHOICE:
+                found["python_choice"].append((name, dist.version, VERIFIED_CHOICE[name]))
+                continue
+            texts = " | ".join(_licence_texts_py(dist.metadata))
+            choice = any(_PERMISSIVE_CHOICE.search(t) and " or " in t.lower() for t in hits)
+            found["python_choice" if choice else "python"].append((name, dist.version, texts))
+    nm = ROOT / "frontend" / "node_modules"
+    for pj in sorted(nm.rglob("package.json")) if nm.is_dir() else []:
+        try:
+            data = json.loads(pj.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict) or "name" not in data or "version" not in data:
+            continue
+        lic = data.get("license")
+        lic = lic.get("type") if isinstance(lic, dict) else lic
+        if isinstance(lic, str) and _COPYLEFT.search(lic):
+            choice = bool(_PERMISSIVE_CHOICE.search(lic)) and " or " in lic.lower()
+            found["npm_choice" if choice else "npm"].append((data["name"], data["version"], lic))
+    for key in found:
+        found[key] = sorted(set(found[key]))
+    return found
+
+
 def link(lic: str) -> str:
     return LICENSE_URLS.get(lic, SPDX_URL.format(lic) if re.fullmatch(r"[A-Za-z0-9.\-+]+", lic or "") else "—")
 
@@ -155,6 +210,14 @@ def main() -> int:
     for pkg in NPM_PACKAGES:
         ver, lic, src = npm_license(pkg)
         rows_npm.append((pkg, ver, lic, src))
+    scan = copyleft_scan()
+    n_py_dists = len({(d.metadata.get("Name") or "").lower() for d in metadata.distributions()} - {""})
+    nm = ROOT / "frontend" / "node_modules"
+    n_npm = sum(1 for _ in nm.rglob("package.json")) if nm.is_dir() else 0
+    only = [f"{n} {v} ({t})" for key in ("python", "npm") for n, v, t in scan[key]]
+    copyleft_only = "; ".join(only) if only else "**none**"
+    choice_list = "\n".join(f"  - {n} {v}: {t}" for key in ("python_choice", "npm_choice") for n, v, t in scan[key]) \
+        or "  - none"
     for name, _ver, lic, src in rows_models + rows_py + rows_npm:
         if lic == "to verify":
             to_verify.append((name, src))
@@ -188,19 +251,24 @@ Ollama under that licence. A copy of the licence text, as served by Ollama for t
 
 {table(rows_npm)}
 
-## Licence compatibility note
+## Copyleft check
 
-The evaluation harness (`eval/`) imports two packages under copyleft licences: **pingouin** (GPL-3.0) and
-**krippendorff** (GPL-3.0-or-later). They are not used by the RecruitBot application (`backend/recruitbot`) and are
-not redistributed with the source; users install them from PyPI. Whether releasing the Apache-2.0 harness alongside
-GPL-licensed dependencies meets the project's goals must be decided by the authors (see PROGRESS.md open questions).
+Automatic scan of **every** installed Python distribution (direct and transitive, {n_py_dists} packages) and every
+npm package under `frontend/node_modules` ({n_npm} package.json files) for GPL/LGPL/AGPL in the licence metadata.
+Since Phase P13.4 RecruitBot has no GPL dependency: the former evaluation dependencies pingouin (GPL-3.0) and
+krippendorff (GPL-3.0-or-later) were replaced by `eval/reliability.py`.
+
+- Copyleft-only packages: {copyleft_only}
+- Offered under a choice that includes a permissive licence (the permissive option applies):
+{choice_list}
 
 ## To verify
 
 {chr(10).join(f"- {n}: {s}" for n, s in to_verify) if to_verify else "Nothing — every entry above was verified from local metadata."}
 """
     OUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT} ({len(rows_models)} models, {len(rows_py)} Python, {len(rows_npm)} npm; {len(to_verify)} to verify)")
+    print(f"wrote {OUT} ({len(rows_models)} models, {len(rows_py)} Python, {len(rows_npm)} npm; {len(to_verify)} to verify; "
+          f"copyleft-only: {len(only)})")
     for n, s in to_verify:
         print(f"  to verify: {n} — {s}")
     return 0

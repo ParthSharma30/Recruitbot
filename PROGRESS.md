@@ -455,3 +455,22 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 **Open question** — the team needs a routine for processing `withdrawal_requests.csv` (who checks it, how often).
 
 **Deviations introduced**: B-Study-2.
+
+## P13.4 — No GPL dependencies: own ICC and Krippendorff's alpha
+
+**Built**
+- `eval/reliability.py`: ICC(A,1) and ICC(A,k) (Shrout & Fleiss two-way random effects, absolute agreement) with the McGraw & Wong (1996) case-2A 95% CI; Krippendorff's α (nominal, ordinal, interval, ratio) from the coincidence matrix. `eval/stats.icc()` (used by ats_eval, interview_eval, llm_reliability) and `matching_eval` now use it.
+- pingouin and krippendorff removed (`uv remove`; also from `check_env.py` and the manifest package list). `scripts/third_party_notices.py` gained an automatic copyleft scan of every installed Python distribution (165, incl. transitive) and every npm `package.json` (277); `THIRD_PARTY_NOTICES.md` regenerated: **no copyleft-only dependency**.
+- Reference data recorded **before** removal: `backend/tests/fixtures/reliability/synthetic_reliability_reference.json` — the 17 ICC and 1 α inputs that the existing synthetic eval fixtures produce, plus seeded cases and the two published examples, each with the old library output.
+- Docs: REPRODUCIBILITY, PAPER_DEVIATIONS **B-Stats-3**, RELEASE_CHECKLIST, PROJECT_OVERVIEW.
+
+**Test results** — `test_p13_reliability.py` **38 passed**: Shrout & Fleiss (1979) Table 2 (ICC(2,1) = .29, ICC(2,4) = .62 as printed; exact value 184/635 to 1e-12); Krippendorff (2011) examples (α = .743/.815/.849/.797 as printed; binary example exactly 2/21 = .095); an independent exact rational implementation of both statistics (agreement to 1e-12); the removed libraries' outputs on all existing fixtures and seeded data (ICC and α to 1e-6, CIs equal after pingouin's two-decimal rounding); edge cases; and a check that no GPL package is installed, declared, imported or reported by the copyleft scan. Eval tests (`test_p9_eval`, `test_p10_study_tools`, `test_p12_power_stats`): **43 passed**.
+
+**Findings (reported, not hidden)**
+- The 1e-6 tolerance cannot be applied to the published tables themselves, which print 2 (Shrout & Fleiss) or 3 (Krippendorff) decimals; they are matched at their printed precision, and 1e-6 is met against exact computation and the old library outputs.
+- One existing fixture has every rating equal (0.55): the ICC is undefined (0/0). pingouin reported 0.9999999999999999 (floating-point noise); the new code reports NaN. `llm_reliability.py`'s "no variance" guard used `std() > 0`, which a float std of ~1e-17 passed; it now uses `nunique() > 1`.
+- The copyleft scan found **pyphen** (via textstat, used by ATS criterion L4): GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-licence. Its LICENSE file states the choice, so it is used under MPL 1.1; the en_US hyphenation dictionary it loads is BSD-style. Recorded as a hand-verified licence choice.
+
+**Open question** — confirm that using pyphen under MPL 1.1 is acceptable for the Apache-2.0 release.
+
+**Deviations introduced**: B-Stats-3.

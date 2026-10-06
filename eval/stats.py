@@ -27,6 +27,7 @@ from recruitbot.config import REPO_ROOT
 
 from .common import DataMissingError, cli, read_results_csv, start_run
 from .manifest import sha256_file
+from .reliability import icc_from_long
 
 NORMALITY_ALPHA = 0.05
 HYPOTHESES_PATH = REPO_ROOT / "config" / "hypotheses.yaml"
@@ -93,23 +94,14 @@ def hedges_g(x, y, level: float = 0.95) -> tuple[float, float, float]:
 
 # ---------------------------------------------------------------------------------------------- ICC
 
-# Shrout & Fleiss ICC(2,1) / ICC(2,k) (two-way random effects, absolute agreement) are labelled ICC2 / ICC2k by
-# older pingouin releases and ICC(A,1) / ICC(A,k) (McGraw & Wong notation) by pingouin >= 0.6.
-_ICC_LABELS = {"2,1": ("ICC(A,1)", "ICC2"), "2,k": ("ICC(A,k)", "ICC2k")}
-
-
 def icc(df: pd.DataFrame, targets: str, raters: str, ratings: str, kind: str = "2,1") -> tuple[float, tuple[float, float]]:
-    """ICC(2,1) or ICC(2,k) with its 95% CI, via pingouin (incomplete targets are omitted)."""
-    import pingouin as pg
-
-    table = pg.intraclass_corr(df, targets=targets, raters=raters, ratings=ratings, nan_policy="omit")
-    for label in _ICC_LABELS[kind]:
-        row = table.loc[table["Type"] == label]
-        if not row.empty:
-            ci_col = "CI95" if "CI95" in table.columns else "CI95%"
-            lo, hi = row[ci_col].iloc[0]
-            return float(row["ICC"].iloc[0]), (float(lo), float(hi))
-    raise KeyError(f"pingouin returned no ICC({kind}) row; types: {list(table['Type'])}")
+    """Shrout & Fleiss ICC(2,1) = ICC(A,1) or ICC(2,k) = ICC(A,k) (two-way random effects, absolute agreement) with
+    its 95% CI, from ``eval/reliability.py`` (Phase P13.4; incomplete targets are omitted)."""
+    if kind not in ("2,1", "2,k"):
+        raise KeyError(f"unknown ICC kind {kind!r}; expected '2,1' or '2,k'")
+    r = icc_from_long(df, targets, raters, ratings)
+    key = "icc_a1" if kind == "2,1" else "icc_ak"
+    return r[key], (r[f"{key}_lo"], r[f"{key}_hi"])
 
 
 # ---------------------------------------------------------------------------------------------- tests

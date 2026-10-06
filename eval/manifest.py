@@ -20,8 +20,8 @@ from recruitbot.schemas import RunManifest
 
 PACKAGES = ["fastapi", "pydantic", "spacy", "spacy-transformers", "en-core-web-trf", "sentence-transformers",
             "transformers", "torch", "langchain", "langchain-community", "langchain-openai", "faiss-cpu",
-            "pdfplumber", "python-docx", "bert-score", "scikit-learn", "scipy", "statsmodels", "pingouin",
-            "rank-bm25", "textstat", "pandas", "numpy", "matplotlib", "krippendorff", "httpx"]
+            "pdfplumber", "python-docx", "bert-score", "scikit-learn", "scipy", "statsmodels",
+            "rank-bm25", "textstat", "pandas", "numpy", "matplotlib", "httpx"]
 
 
 def new_run_id() -> str:

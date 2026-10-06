@@ -42,8 +42,6 @@ Ollama under that licence. A copy of the licence text, as served by Ollama for t
 | scikit-learn | 1.9.1 | BSD-3-Clause | https://spdx.org/licenses/BSD-3-Clause.html | License-Expression metadata |
 | pandas | 3.0.6 | BSD | BSD-style; the exact text is in the package's LICENSE file | Trove classifier metadata |
 | statsmodels | 0.15.0 | BSD-3-Clause | https://spdx.org/licenses/BSD-3-Clause.html | License-Expression metadata |
-| pingouin | 0.6.1 | GPL-3.0 | https://spdx.org/licenses/GPL-3.0.html | License metadata field |
-| krippendorff | 0.8.2 | GPL-3.0-or-later | https://spdx.org/licenses/GPL-3.0-or-later.html | License-Expression metadata |
 | rank-bm25 | 0.2.2 | Apache-2.0 | https://spdx.org/licenses/Apache-2.0.html | License metadata field |
 | textstat | 0.7.13 | MIT | https://spdx.org/licenses/MIT.html | License metadata field |
 | matplotlib | 3.11.2 | PSF-2.0 | https://spdx.org/licenses/PSF-2.0.html | Trove classifier metadata |
@@ -86,12 +84,16 @@ Ollama under that licence. A copy of the licence text, as served by Ollama for t
 | @testing-library/user-event | 14.6.1 | MIT | https://spdx.org/licenses/MIT.html | node_modules package.json |
 | jsdom | 25.0.1 | MIT | https://spdx.org/licenses/MIT.html | node_modules package.json |
 
-## Licence compatibility note
+## Copyleft check
 
-The evaluation harness (`eval/`) imports two packages under copyleft licences: **pingouin** (GPL-3.0) and
-**krippendorff** (GPL-3.0-or-later). They are not used by the RecruitBot application (`backend/recruitbot`) and are
-not redistributed with the source; users install them from PyPI. Whether releasing the Apache-2.0 harness alongside
-GPL-licensed dependencies meets the project's goals must be decided by the authors (see PROGRESS.md open questions).
+Automatic scan of **every** installed Python distribution (direct and transitive, 165 packages) and every
+npm package under `frontend/node_modules` (277 package.json files) for GPL/LGPL/AGPL in the licence metadata.
+Since Phase P13.4 RecruitBot has no GPL dependency: the former evaluation dependencies pingouin (GPL-3.0) and
+krippendorff (GPL-3.0-or-later) were replaced by `eval/reliability.py`.
+
+- Copyleft-only packages: **none**
+- Offered under a choice that includes a permissive licence (the permissive option applies):
+  - pyphen 0.18.1: LICENSE file: 'Pyphen is released under the GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-license' -> used under MPL 1.1; the only dictionary RecruitBot uses (hyph_en_US.dic, via textstat) is 'BSD-style' (README_hyph_en_US.txt). Transitive dependency of textstat (ATS criterion L4).
 
 ## To verify
 
