@@ -55,3 +55,19 @@ Uses the interview sessions above (N ≥ 50 logged answers). Cloud (GPT-4o) runs
 ```
 participant_id, condition, item_1, ..., item_10     (1–5)
 ```
+
+## Fairness audit (addendum 12.1) — `fairness/`
+```
+fairness/resumes/{res_id}.pdf|.docx        # de-identified resumes
+fairness/consent.csv                       # res_id, fairness_consent   (only "yes" is used; others are refused)
+fairness/jds/{jd_id}.txt
+fairness/variants.yaml                     # tracked in git (reviewed substitution sets)
+fairness/logged_answers.csv                # answer_id, answer   (fixed answers for the follow-up check)
+```
+
+## Participant flow (addendum 12.2)
+```
+flow.csv            # participant_id, study, stage, status, date, reason   (written by study_tools log-flow)
+assignments.csv     # participant_id, condition   (copy of study_tools assign output; gives the arm)
+screening_log.csv   # date, study, eligible, failed_criteria   (written by the app for ineligible screenings; anonymous)
+```

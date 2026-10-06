@@ -326,3 +326,10 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - **Interview stage:** pool builds with byte-identical inputs (the resume summary used in the prompts and the JD) are reused instead of re-generated, because the prompt would be identical; the count is recorded in the manifest. The fixed logged answers come from `fairness/logged_answers.csv` (answer i is checked against question i modulo the pool size). `--skip-interview-stage` records the stage as "not run".
 - **Variants file location:** `data/eval/fairness/variants.yaml` is tracked via a `.gitignore` exception; all other fairness data stays untracked.
 - **Finding:** κ and A are not invariant to the name (see EVALUATION_PROTOCOL §10). This follows from the specified κ definition (noun chunks of the full resume text) and the context-sensitive parser; the definition was not changed.
+
+### B-Study-1. Screening, consent options and flow (addendum 12.2)
+- **Ineligible screenings** are recorded anonymously (date, study, failed criterion IDs, no participant ID) in `data/eval/screening_log.csv`, so CONSORT counts include them while storing nothing else about ineligible people; eligible results travel with the created session. The API refuses to create a session whose screening result is ineligible (HTTP 403).
+- **Study type:** sessions record `study` ("interview" | "resume"); IN6 (four visits) is asked only for the interview study.
+- **Fairness consent:** the consent screen offers a second optional box (de-identified resume may be used in the fairness audit), stored as `consents.fairness_audit`; the audit itself reads `fairness/consent.csv`.
+- **Arm** in the flow report comes from `assignments.csv` (the spec's flow.csv has no arm column); without it, arms are "unassigned" with a warning.
+- **API additions:** `GET /api/study/screening-criteria`, `POST /api/study/screening`, `POST /api/sessions/{sid}/background` (403 without background consent; 422 for any value outside the allowed set or any extra field).

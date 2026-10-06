@@ -293,3 +293,16 @@ the user asked me to create the version tags (local only).
 - Should κ be made robust to this context effect (e.g. chunking each line separately)? That would change the spec's κ definition, so it needs the authors' decision.
 
 **Deviations introduced**: B-Fairness-1.
+
+## P12.2 — Background questionnaire, inclusion/exclusion screening, participant flow
+
+**Built**
+- `recruitbot/study.py`: screening criteria IN1–IN6 / EX1–EX4 (copied from the ethics application; IN6 interview only), `evaluate_screening`, `BackgroundAnswers` (allowed values only, every field optional with "prefer not to say", no free text).
+- API: `GET /api/study/screening-criteria`, `POST /api/study/screening` (ineligible → anonymous row in `data/eval/screening_log.csv`), `POST /api/sessions` accepts `study`, `consents`, `screening` (ineligible → 403), `POST /api/sessions/{sid}/background` (403 without consent; 422 for invalid values/extra fields; stored by participant ID only in `background.json`).
+- Frontend study mode: participant ID + study → screening checklist (blocks enrolment) → consent with two optional boxes → optional background questionnaire → app; Home submits consents/screening and the background answers.
+- `study_tools log-flow` (validated), `eval/participant_flow.py` (counts per stage and arm, dropout reasons, CONSORT diagram PDF/PNG), added to `make reproduce`.
+- Docs: EVALUATION_PROTOCOL "Participants" section (criteria copied exactly), DATA_HANDLING, `data/eval/README.md`.
+
+**Test results** — `test_p12_study.py` **10 passed**; frontend **17 passed** (incl. screening blocks enrolment, interview-only criterion hidden for the resume study, no consent before screening, background form only after consent and without free text); P7/P10/P12.2 API and tool tests pass together; fail-loudly test now covers `fairness_audit` and `participant_flow`.
+
+**Deviations introduced**: B-Study-1.

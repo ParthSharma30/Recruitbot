@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -177,6 +178,10 @@ class APIConfig(_Strict):
 class StudyConfig(_Strict):
     consent_text: str
     consent_approved: bool
+    eval_dir: str
+    screening_log: str
+    flow_file: str
+    analysis_lock_date: date | None = None
 
 
 class AppConfig(_Strict):

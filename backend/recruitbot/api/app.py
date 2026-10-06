@@ -29,7 +29,7 @@ from ..stage3_ats.scorer import ATSScorer, ATSValidationError
 from ..stage4_interview.engine import InterviewEngine, InterviewError, InterviewState, condition_is_adaptive
 from ..stage4_interview.pools import PoolBuilder
 from ..stage5_feedback.engine import FeedbackEngine
-from ..study import sus_score
+from ..study import SCREENING_CRITERIA, BackgroundAnswers, background_options, evaluate_screening, sus_score
 from ..timing import stage_timer
 from .services import Services
 
@@ -45,11 +45,29 @@ class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class ConsentsBody(_Body):
+    background: bool = False
+    fairness_audit: bool = False
+
+
+class ScreeningResult(_Body):
+    eligible: bool
+    failed_criteria: list[str] = Field(default_factory=list)
+
+
+class ScreeningBody(_Body):
+    study: Literal["interview", "resume"]
+    answers: dict[str, bool]
+
+
 class CreateSessionBody(_Body):
     participant_id: str | None = Field(default=None, max_length=64)
+    study: Literal["interview", "resume"] | None = None
     condition: Literal["treatment", "control"] | None = None
     session_index: int | None = Field(default=None, ge=1, le=4)
     allow_cloud: bool = False
+    consents: ConsentsBody | None = None
+    screening: ScreeningResult | None = None
 
 
 class JDBody(_Body):
@@ -174,15 +192,43 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
         path = cfg.path(cfg.study.consent_text)
         return {"text": path.read_text(encoding="utf-8"), "approved": cfg.study.consent_approved}
 
+    @app.get("/api/study/screening-criteria")
+    def screening_criteria() -> dict[str, Any]:
+        return {"criteria": SCREENING_CRITERIA, "background_fields": background_options()}
+
+    @app.post("/api/study/screening")
+    def screening(body: ScreeningBody) -> dict[str, Any]:
+        """Evaluates the checklist. Only the result and the failed criterion IDs are kept, and only for ineligible
+        people is anything written here (anonymously, for participant-flow counts); eligible results travel with
+        the session that is created next."""
+        try:
+            eligible, failed = evaluate_screening(body.study, body.answers)
+        except ValueError as exc:
+            raise HTTPException(422, detail=str(exc)) from exc
+        if not eligible:
+            path = cfg.path(cfg.study.screening_log)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            new = not path.exists()
+            with open(path, "a", encoding="utf-8", newline="\n") as fh:
+                if new:
+                    fh.write("date,study,eligible,failed_criteria\n")
+                fh.write(f"{datetime.now(UTC).date().isoformat()},{body.study},false,{';'.join(failed)}\n")
+        return {"eligible": eligible, "failed_criteria": failed}
+
     # ------------------------------------------------------------------ sessions
 
     @app.post("/api/sessions", status_code=201)
     def create_session(body: CreateSessionBody) -> SessionRecord:
         if body.allow_cloud and not svc.cloud_available():
             raise HTTPException(400, detail="cloud model requested but OPENAI_API_KEY is not configured")
-        rec = store.create(participant_id=body.participant_id, condition=body.condition,
+        if body.screening is not None and not body.screening.eligible:
+            raise HTTPException(403, detail="not eligible: enrolment is blocked by the screening checklist")
+        study = body.study or ("interview" if body.condition else None)
+        rec = store.create(participant_id=body.participant_id, study=study, condition=body.condition,
                            session_index=body.session_index, allow_cloud=body.allow_cloud,
-                           provider="openai" if body.allow_cloud else "ollama")
+                           provider="openai" if body.allow_cloud else "ollama",
+                           consents=(body.consents or ConsentsBody()).model_dump(),
+                           screening=body.screening.model_dump() if body.screening else None)
         log.info("session created session=%s", rec.session_id)
         return rec
 
@@ -310,6 +356,15 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
             rec.sus = {"responses": body.responses, "score": score, "submitted_at": datetime.now(UTC).isoformat()}
             store.save(rec)
         return {"sus_score": score}
+
+    @app.post("/api/sessions/{sid}/background")
+    def submit_background(sid: str, body: BackgroundAnswers) -> dict[str, Any]:
+        with store.lock(sid):
+            rec = store.load(sid)
+            if not rec.consents.get("background"):
+                raise HTTPException(403, detail="the participant did not consent to the background questions")
+            store.save_background(sid, rec.participant_id, body.model_dump(exclude_none=True))
+        return {"saved": True}
 
     @app.get("/api/sessions/{sid}/report")
     def report(sid: str) -> dict[str, Any]:

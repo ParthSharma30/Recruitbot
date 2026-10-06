@@ -11,6 +11,37 @@ General rules for every analysis:
 - Results from different LLM configurations (local Llama 3 vs GPT-4o) are always reported separately.
 - Hypotheses are pre-declared in `config/hypotheses.yaml` before analysis (see §8).
 
+## Participants (addendum 12.2)
+
+Criteria copied from the ethics application:
+
+- **Inclusion:** age ≥ 18; final- or penultimate-year UG/PG student, or a graduate with ≤ 5 years of experience;
+  targeting SE, DS or BC roles; has an English resume in PDF or DOCX; can type in English; interview study only,
+  can attend all four visits.
+- **Exclusion:** research team members and system builders or raters; students currently taught, supervised or
+  graded by any investigator; pilot participants; anyone unwilling to have their resume text processed.
+
+**Screening.** In study mode the participant enters their ID and study, then answers a yes/no checklist with one
+statement per criterion (IDs IN1–IN6, EX1–EX4; IN6 is shown for the interview study only), **before** the consent
+screen. If any criterion fails, enrolment is blocked. Only the result (`eligible`) and the failed criterion IDs are
+kept: for eligible participants inside their session, for ineligible people as an anonymous row (date, study,
+failed IDs — no participant ID) in `data/eval/screening_log.csv` used for flow counts.
+
+**Consent options.** Two optional boxes on the consent screen: background questions, and use of the de-identified
+resume in the fairness audit. Both choices are recorded in `session.json` (`consents`).
+
+**Background questionnaire (optional, consent-gated).** Age band (18–21, 22–25, 26–30, 31+), education level (UG
+final year, UG penultimate year, PG, graduate), years of work experience (0, <1, 1–2, 3–5), target field (software
+engineering, data science, business consulting), self-rated English proficiency (1–5); every field optional with
+"prefer not to say". No free text, names, gender, caste, religion or other sensitive categories. Stored by
+participant ID only in `data/sessions/{id}/background.json`.
+
+**Participant flow (CONSORT).** Every event is logged with `python -m eval.study_tools log-flow --participant-id X
+--study interview|resume --stage S --status T [--reason R]` into `data/eval/flow.csv` (stages: screened, eligible,
+consented, randomised, visit_1 … visit_4, analysed; statuses: done, dropped, withdrawn, excluded; a reason is
+required unless the status is done). `eval/participant_flow.py` reports counts per stage and arm (arm from
+`data/eval/assignments.csv`, written by `study_tools assign`), dropout reasons, and a CONSORT flow diagram.
+
 ## 1. NER evaluation (spec 15.1)
 
 1. `python -m eval.study_tools export-for-annotation --resumes <folder> --out <folder>` writes the parser's

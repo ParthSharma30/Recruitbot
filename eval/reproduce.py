@@ -17,6 +17,7 @@ from . import (
     make_paper_tables,
     matching_eval,
     ner_eval,
+    participant_flow,
     sensitivity,
     stats,
     sus,
@@ -27,7 +28,7 @@ from .manifest import new_run_id
 PIPELINE = [("ner_eval", ner_eval.main), ("matching_eval", matching_eval.main), ("ats_eval", ats_eval.main),
             ("interview_eval", interview_eval.main), ("llm_reliability", llm_reliability.main),
             ("ablations", ablations.main), ("sensitivity", sensitivity.main),
-            ("fairness_audit", fairness_audit.main), ("sus", sus.main),
+            ("fairness_audit", fairness_audit.main), ("participant_flow", participant_flow.main), ("sus", sus.main),
             ("stats", stats.main), ("figures", figures.main), ("make_paper_tables", make_paper_tables.main)]
 
 

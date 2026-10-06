@@ -190,3 +190,19 @@ export interface AnswerResponse {
   terminated: boolean;
   termination_reason: string | null;
 }
+
+// ---------------------------------------------------------------- study mode (addendum 12.2)
+
+export type StudyKind = "interview" | "resume";
+
+export interface ScreeningCriterion {
+  id: string;
+  kind: "inclusion" | "exclusion";
+  studies: StudyKind[];
+  text: string;
+}
+
+export interface ScreeningInfo {
+  criteria: ScreeningCriterion[];
+  background_fields: Record<string, (string | number)[]>;
+}

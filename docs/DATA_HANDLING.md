@@ -12,6 +12,7 @@ All runtime data lives in `data/sessions/{session_id}/` (git-ignored), one folde
 | `session.json` | Session metadata (creation time, optional participant ID, study condition and session index, whether the cloud model was allowed, provider name); the **text extracted** from the resume and its parse (sections, entities, bullets, contact details found in the text); the job description and job title; match and ATS results; interview pools, questions, **typed answers**, per-answer gap scores; feedback results (scores, STAR spans, reference answers, explanations); SUS responses if given |
 | `llm_calls.jsonl` | Every LLM call: prompt ID and SHA-256, the **rendered prompt** (which contains resume/JD/answer text), the raw response, the parsed output, model, parameters, latency, validation status |
 | `timings.json` | Stage names and wall-clock latencies |
+| `background.json` | Only if the participant ticked the background-questions box: `{participant_id, answers}` with the allowed values of the optional questionnaire (no free text) |
 | `original_upload.pdf/.docx` | **Not stored** by default. Only if `privacy.store_original_uploads: true` |
 
 - The uploaded file name is not stored (only its extension), because file names often contain a person's name.
@@ -53,6 +54,14 @@ session folder *does* contain the prompts; it is part of the session data and is
   UI shows a "NOT APPROVED" banner until `study.consent_approved: true`.
 - Cloud evaluation of study answers (reliability study) runs only with an explicit `--allow-cloud-eval` flag and
   should be used only if the study's approval permits sending de-identified answers to OpenAI.
+
+## Screening and participant flow (addendum 12.2)
+
+The eligibility checklist keeps only its result and the failed criterion IDs. For eligible participants these are
+stored in their session (`screening`); for ineligible people only an anonymous row (date, study, failed IDs) is
+appended to `data/eval/screening_log.csv` — no ID, name or answers. Consent choices (`consents.background`,
+`consents.fairness_audit`) are stored in `session.json`. `data/eval/flow.csv` holds participant ID, study, stage,
+status, date and reason per flow event.
 
 ## Fairness audit data (addendum 12.1)
 

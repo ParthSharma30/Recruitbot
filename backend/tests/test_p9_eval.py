@@ -17,12 +17,14 @@ from synthetic_eval_data import build_all, build_interview, build_sus
 from eval import (
     ablations,
     ats_eval,
+    fairness_audit,
     figures,
     interview_eval,
     llm_reliability,
     make_paper_tables,
     matching_eval,
     ner_eval,
+    participant_flow,
     reproduce,
     sensitivity,
     stats,
@@ -43,7 +45,8 @@ from recruitbot.llm.client import LLMClient
 from recruitbot.llm.prompts import PromptRegistry
 from synthetic_helpers import SyntheticRoutingProvider
 
-ALL_SCRIPTS = [ner_eval, matching_eval, ats_eval, interview_eval, llm_reliability, sensitivity, sus]
+ALL_SCRIPTS = [ner_eval, matching_eval, ats_eval, interview_eval, llm_reliability, sensitivity, sus,
+               fairness_audit, participant_flow]
 NEED_RUN_ID = [stats, ablations, figures, make_paper_tables]
 
 

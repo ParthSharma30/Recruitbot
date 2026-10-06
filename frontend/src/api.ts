@@ -1,5 +1,14 @@
 // Thin typed client for the RecruitBot API. Every number shown in the UI comes from these responses.
-import type { AnswerResponse, ATSResult, MatchResult, ParsedResume, SessionReport, StartResponse } from "./types";
+import type {
+  AnswerResponse,
+  ATSResult,
+  MatchResult,
+  ParsedResume,
+  ScreeningInfo,
+  SessionReport,
+  StartResponse,
+  StudyKind,
+} from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -42,12 +51,20 @@ const json = (method: string, body?: unknown): RequestInit => ({
 export const api = {
   config: () => request<{ cloud_available: boolean; study: { consent_approved: boolean } }>("/api/config"),
   consent: () => request<{ text: string; approved: boolean }>("/api/study/consent"),
+  screeningCriteria: () => request<ScreeningInfo>("/api/study/screening-criteria"),
+  screening: (study: StudyKind, answers: Record<string, boolean>) =>
+    request<{ eligible: boolean; failed_criteria: string[] }>("/api/study/screening", json("POST", { study, answers })),
   createSession: (body: {
     participant_id?: string;
+    study?: StudyKind;
     condition?: "treatment" | "control";
     session_index?: number;
     allow_cloud: boolean;
+    consents?: { background: boolean; fairness_audit: boolean };
+    screening?: { eligible: boolean; failed_criteria: string[] };
   }) => request<{ session_id: string }>("/api/sessions", json("POST", body)),
+  submitBackground: (sid: string, answers: Record<string, string | number>) =>
+    request<{ saved: boolean }>(`/api/sessions/${sid}/background`, json("POST", answers)),
   uploadResume: (sid: string, file: File) => {
     const form = new FormData();
     form.append("file", file);

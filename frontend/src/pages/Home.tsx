@@ -41,10 +41,20 @@ export default function Home() {
       setStep("session");
       const { session_id } = await api.createSession({
         allow_cloud: allowCloud,
-        ...(study.enabled && study.participantId ? { participant_id: study.participantId } : {}),
-        ...(study.enabled && study.condition ? { condition: study.condition } : {}),
-        ...(study.enabled && study.sessionIndex ? { session_index: study.sessionIndex } : {}),
+        ...(study.enabled
+          ? {
+              participant_id: study.participantId,
+              study: study.study,
+              consents: study.consents,
+              ...(study.screening ? { screening: study.screening } : {}),
+              ...(study.condition ? { condition: study.condition } : {}),
+              ...(study.sessionIndex ? { session_index: study.sessionIndex } : {}),
+            }
+          : {}),
       });
+      if (study.enabled && study.consents.background && Object.keys(study.background).length > 0) {
+        await api.submitBackground(session_id, study.background);
+      }
       setStep("upload");
       await api.uploadResume(session_id, file);
       setStep("jd");

@@ -7,6 +7,7 @@ Subcommands:
   make-answer-packets    blinded interview answers (no condition, session or participant) for human raters + key
   export-for-annotation  parser-extracted text of resumes for Label Studio / doccano, plus ner_gold/texts/
   import-annotations     Label Studio JSON or doccano JSONL export -> ner_gold/{annotator}/{doc_id}.jsonl
+  log-flow               append one participant-flow event to data/eval/flow.csv (addendum 12.2)
 
 Outputs go to the folder given with --out; nothing is written to results/.
 """
@@ -204,6 +205,29 @@ def import_annotations(export: Path, annotator: str, texts_dir: Path, out: Path)
     return out / annotator
 
 
+# ---------------------------------------------------------------------------------------------- participant flow
+
+
+def log_flow(flow_path: Path, participant_id: str, study: str, stage: str, status: str, reason: str = "",
+             date: str | None = None) -> Path:
+    from datetime import date as _date
+
+    from .participant_flow import FLOW_COLUMNS, STAGES, STATUSES, STUDIES
+
+    for name, value, allowed in (("study", study, STUDIES), ("stage", stage, STAGES), ("status", status, STATUSES)):
+        if value not in allowed:
+            raise DataMissingError(f"log-flow: {name} {value!r} not in {allowed}")
+    if not participant_id.strip() or "," in participant_id:
+        raise DataMissingError("log-flow: participant_id must be non-empty and contain no commas")
+    if status != "done" and not reason.strip():
+        raise DataMissingError(f"log-flow: a reason is required for status {status!r}")
+    row = pd.DataFrame([{"participant_id": participant_id.strip(), "study": study, "stage": stage, "status": status,
+                         "date": date or _date.today().isoformat(), "reason": reason.strip()}])[FLOW_COLUMNS]
+    flow_path.parent.mkdir(parents=True, exist_ok=True)
+    row.to_csv(flow_path, mode="a", header=not flow_path.exists(), index=False, lineterminator="\n")
+    return flow_path
+
+
 # ---------------------------------------------------------------------------------------------- CLI
 
 
@@ -229,6 +253,14 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--annotator", required=True)
     i.add_argument("--texts", type=Path, required=True)
     i.add_argument("--out", type=Path, required=True)
+    f = sub.add_parser("log-flow")
+    f.add_argument("--participant-id", required=True)
+    f.add_argument("--study", required=True, choices=["interview", "resume"])
+    f.add_argument("--stage", required=True)
+    f.add_argument("--status", required=True)
+    f.add_argument("--reason", default="")
+    f.add_argument("--date", default=None)
+    f.add_argument("--flow", type=Path, default=cfg.path(cfg.study.flow_file))
     args = ap.parse_args(argv)
     seed = cfg.reproducibility.global_seed
     try:
@@ -240,8 +272,11 @@ def main(argv: list[str] | None = None) -> int:
             result = make_answer_packets(args.sessions_dir, args.out, seed)
         elif args.cmd == "export-for-annotation":
             result = export_for_annotation(args.resumes, args.out)
-        else:
+        elif args.cmd == "import-annotations":
             result = import_annotations(args.export, args.annotator, args.texts, args.out)
+        else:
+            result = log_flow(args.flow, args.participant_id, args.study, args.stage, args.status, args.reason,
+                              args.date)
     except DataMissingError as exc:
         print(exc.code, file=sys.stderr)
         return 2

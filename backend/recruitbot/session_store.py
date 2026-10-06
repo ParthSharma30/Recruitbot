@@ -31,8 +31,11 @@ class SessionRecord(BaseModel):
     session_id: str
     created_at: str
     participant_id: str | None = None
+    study: Literal["interview", "resume"] | None = None  # addendum 12.2/12.6: which study a study session belongs to
     condition: Literal["treatment", "control"] | None = None
     session_index: int | None = None
+    consents: dict[str, bool] = Field(default_factory=dict)  # e.g. {"background": true, "fairness_audit": false}
+    screening: dict[str, Any] | None = None  # {"eligible": true, "failed_criteria": []} (eligible participants only)
     allow_cloud: bool = False
     provider: str = "ollama"
     resume: ParsedResume | None = None
@@ -108,6 +111,11 @@ class SessionStore:
 
     def list_ids(self) -> list[str]:
         return sorted(p.name for p in self.base.iterdir() if p.is_dir() and _SID.match(p.name))
+
+    def save_background(self, sid: str, participant_id: str | None, answers: dict[str, Any]) -> Path:
+        path = self.dir(sid) / "background.json"
+        self._write_json(path, {"participant_id": participant_id, "answers": answers})
+        return path
 
     def save_upload(self, sid: str, data: bytes, ext: str) -> Path:
         path = self.dir(sid) / f"original_upload{ext}"
