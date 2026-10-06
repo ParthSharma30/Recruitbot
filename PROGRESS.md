@@ -475,3 +475,26 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 **Open question** — confirm that using pyphen under MPL 1.1 is acceptable for the Apache-2.0 release.
 
 **Deviations introduced**: B-Stats-3.
+
+## Phase P13 — Acceptance (2026-10-06)
+
+**Verification**
+- `make test`: **433 backend + 24 frontend tests passed, 0 skipped** (final run, after the fixes below).
+- `make coverage`: **428 passed**; coverage `backend/recruitbot` **98 %**, `eval/` **93 %** (each gated at 85 %). This run preceded the last two small fixes (Ollama retry, un-skipped test), which only add tested code.
+- `make reproduce` (study folder `data/eval`): power planning runs, then the pipeline stops with exit code 2 at the missing NER data.
+- `gitleaks detect --log-opts=--all`: **no leaks found**. Tracked under `data/` and `results/`: only the lexicons and the documented placeholders.
+- Licences: no strong-copyleft (GPL/AGPL) dependency remains; one LGPL component (autocommand, vendored in setuptools, not imported) and two licence choices (pyphen under MPL 1.1, text-unidecode under the Artistic License) are reported by name in `THIRD_PARTY_NOTICES.md`.
+- Version 1.2.0 (pyproject, API, frontend package, CITATION.cff); deviations index regenerated (70 entries); tag **v1.2.0** (local only).
+
+**Found during acceptance (fixed, not hidden)**
+1. The copyleft scan depended on what was importable and missed the vendored LGPL `autocommand` outside the test process → now reads every metadata file on disk (B-Stats-3).
+2. Installing the Kaggle CLI (needed for P14 downloads) brought in `text-unidecode` (GPL or Artistic) → verified as a licence choice, used under the Artistic License.
+3. Ollama's model runner crashed twice during full runs (exit status 0xc0000409, HTTP 500) → one retry after an Ollama 5xx, logged per call (B-LLM-4). After the second crash the Ollama app had exited; the server was restarted directly (`ollama serve`, still version 0.12.0 — a pending app update was deliberately not applied, because the version is recorded in every manifest).
+4. Downloading the P14 public data into `data/eval/public/` made the "reproduce fails loudly on the empty study folder" test skip itself → the test now ignores `public/`, and runs again.
+5. Phase 13 commits interleave with the first Phase 14 commits (the P14 analysis plan had to be committed before any data was downloaded); tag v1.2.0 therefore also contains the P14 plan and pipeline code, but no P14 results.
+
+**Open questions (Phase 13)**
+- Confirm the recruitment rounding rule and α = 0.025 in the ethics application (13.1); H4's bootstrap is over answers, not participants.
+- Contact-section words (e.g. the city) no longer count as resume keywords (13.2).
+- A routine for processing `data/eval/withdrawal_requests.csv` (13.3).
+- pyphen used under MPL 1.1 (13.4).
