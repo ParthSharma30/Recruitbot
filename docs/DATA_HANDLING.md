@@ -47,9 +47,17 @@ session folder *does* contain the prompts; it is part of the session data and is
 ## Study data
 
 - Participants are identified by study IDs only; study mode asks for no names.
-- Rating packets for recruiters use blinded file IDs; the key is written to a separate `KEY_do_not_share/` folder.
-  DOCX metadata is cleared; PDF metadata cannot be rewritten by the installed libraries, so PDFs are flagged for a
-  manual metadata check before distribution.
+- **Rating packets are de-identified (addendum 12.4).** Each resume is parsed and redacted: the PERSON entities of
+  the contact section and every exact (case-insensitive) re-occurrence of those names, e-mail addresses, phone
+  numbers, URLs (LinkedIn, GitHub, portfolio) and contact-section street-address lines become `[REDACTED]`. The
+  redacted text is rendered to a **new** plain PDF (sections and bullets kept; photos and the original text layer
+  never distributed; title, author, producer and other metadata empty, fixed dates). Remaining occurrences of the
+  participant's individual name tokens (e.g. a first name in a project title) are listed in
+  `KEY_do_not_share/redaction_report.csv`, and that file is held back in `held_back_pending_review/` until a person
+  checks it and runs `study_tools mark-reviewed --out <folder> --file-id <id> --reviewer <name>` (logged in
+  `reviews.csv`). Blinded file IDs; the key, full key and report stay in `KEY_do_not_share/`.
+- Interview-answer packets redact e-mails, phone numbers, URLs and the participant's own name; company and college
+  names stay because they are content.
 - The consent text (`docs/consent_text.md`) is a placeholder that must be approved by the ethics committee; the
   UI shows a "NOT APPROVED" banner until `study.consent_approved: true`.
 - Cloud evaluation of study answers (reliability study) runs only with an explicit `--allow-cloud-eval` flag and

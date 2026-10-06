@@ -78,7 +78,7 @@ bootstrap confidence intervals over JDs (10,000 resamples, seed 12345).
 Participants revise their resume using RecruitBot. For each participant the original (pre) and revised (post)
 resume are scored for A, κ, M and CRI against the participant's target JD. Recruiters, blind to which version is
 which, rate every resume 1–10: `study_tools make-rating-packets` gives each file a random ID and shuffles the
-files; the key is stored separately. Reported: pre/post scores, paired tests, inter-rater ICC(2,k), and the
+files; the key is stored separately. Packets contain newly rendered, redacted PDFs (no names from the contact section, contact details, URLs or street addresses); files with remaining name tokens are held back until manually reviewed (addendum 12.4). Reported: pre/post scores, paired tests, inter-rater ICC(2,k), and the
 correlation between A and the mean recruiter rating.
 
 **Caveat (reported with the results).** The improvement in A is partly endogenous: the same rules that produced the
@@ -93,7 +93,7 @@ advice also measured the outcome. The recruiter ratings are the independent meas
 Both groups complete up to four sessions (`session_index` 1–4); the last is the common final assessment session.
 Sessions are run in study mode (`?study=1`), which records participant ID, condition and session index.
 
-**Human ratings.** Raters, blind to condition and session (`study_tools make-answer-packets`), rate every answer
+**Human ratings.** Raters, blind to condition and session (`study_tools make-answer-packets`, which also redacts e-mails, phone numbers, URLs and the participant's own name in answers), rate every answer
 1–10 on structure, relevance, specificity, confidence and overall quality.
 
 **Metrics.** All dimensions, SCS (all answers, and separately for behavioral answers) and BERTScore by session and

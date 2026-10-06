@@ -42,6 +42,7 @@ dependencies = [
     "pandas>=2.1",
     "matplotlib>=3.8",
     "krippendorff>=0.6",
+    "reportlab>=4.1,<5",
 ]
 
 [dependency-groups]
@@ -52,7 +53,6 @@ dev = [
     "ruff>=0.5",
     "pre-commit>=3.7",
     "detect-secrets>=1.5",
-    "reportlab>=4.1",
 ]
 
 [tool.uv]

@@ -2,9 +2,10 @@
 
 Subcommands:
   assign                 random assignment with a fixed seed (global_seed) to treatment / control, balanced
-  make-rating-packets    anonymize + shuffle pre/post resumes into blinded packets for recruiters; the key is
-                         written to a separate folder that raters never see
-  make-answer-packets    blinded interview answers (no condition, session or participant) for human raters + key
+  make-rating-packets    redact (addendum 12.4), render to new PDFs, shuffle into blinded packets; files with remaining
+                         name tokens are held back; key + redaction report go to KEY_do_not_share/
+  mark-reviewed          release a held-back packet file after manual review of its redaction report
+  make-answer-packets    blinded, redacted interview answers (no condition, session or participant) + key
   export-for-annotation  parser-extracted text of resumes for Label Studio / doccano, plus ner_gold/texts/
   import-annotations     Label Studio JSON or doccano JSONL export -> ner_gold/{annotator}/{doc_id}.jsonl
   log-flow               append one participant-flow event to data/eval/flow.csv (addendum 12.2)
@@ -15,10 +16,8 @@ Outputs go to the folder given with --out; nothing is written to results/.
 from __future__ import annotations
 
 import argparse
-import io
 import json
 import random
-import shutil
 import sys
 import uuid
 from pathlib import Path
@@ -62,28 +61,19 @@ def assign(participants_csv: Path, out: Path, seed: int) -> Path:
 
 # ---------------------------------------------------------------------------------------------- rating packets
 
-
-def _anonymize_copy(src: Path, dst: Path) -> list[str]:
-    """Copy a resume under a blinded name. DOCX core properties (author, title, etc.) are cleared; PDF metadata
-    cannot be rewritten with the installed libraries, so PDFs are copied unchanged and flagged."""
-    notes = []
-    if src.suffix.lower() == ".docx":
-        import docx
-
-        d = docx.Document(str(src))
-        cp = d.core_properties
-        for attr in ("author", "last_modified_by", "title", "subject", "keywords", "comments", "category"):
-            setattr(cp, attr, "")
-        buf = io.BytesIO()
-        d.save(buf)
-        dst.write_bytes(buf.getvalue())
-    else:
-        shutil.copyfile(src, dst)
-        notes.append(f"{dst.name}: PDF metadata not stripped; check it for names before distribution")
-    return notes
+HELD_BACK = "held_back_pending_review"
+KEY_DIR = "KEY_do_not_share"
 
 
 def make_rating_packets(study_dir: Path, out: Path, seed: int, n_packets: int = 1) -> Path:
+    """Redacted, shuffled, blinded packets (addendum 12.4). Every resume (PDF or DOCX) is parsed, redacted and
+    rendered to a new plain PDF. Files whose redaction report lists remaining name tokens are held back in
+    ``held_back_pending_review/`` until ``mark-reviewed``. The key and the redaction report go to
+    ``KEY_do_not_share/``."""
+    from recruitbot.stage1_parser.parser import ResumeParser
+
+    from .redaction import redact_resume, render_pdf
+
     require_dir(study_dir, "resume study folder")
     parts = read_csv(study_dir / "participants.csv", "participants", ["participant_id", "pre_file", "post_file"])
     files = []
@@ -95,28 +85,64 @@ def make_rating_packets(study_dir: Path, out: Path, seed: int, n_packets: int = 
             files.append((str(p["participant_id"]), phase, src))
     rng = random.Random(seed)
     rng.shuffle(files)
-    key_rows, notes = [], []
+    parser = ResumeParser(load_config())
+    key_rows, report_rows = [], []
     packets = out / "packets_for_raters"
+    held = out / HELD_BACK
     for i, (pid, phase, src) in enumerate(files):
         file_id = f"R{uuid.UUID(int=rng.getrandbits(128)).hex[:8]}"
-        packet = packets / f"packet_{i % n_packets + 1:02d}"
-        packet.mkdir(parents=True, exist_ok=True)
-        notes += _anonymize_copy(src, packet / f"{file_id}{src.suffix.lower()}")
-        key_rows.append({"file_id": file_id, "participant_id": pid, "phase": phase, "packet": packet.name})
+        packet = f"packet_{i % n_packets + 1:02d}"
+        parsed = parser.parse(src.read_bytes(), src.name)
+        red = redact_resume(parsed)
+        pdf = render_pdf(red.text, parsed)
+        flagged = bool(red.remaining_name_tokens)
+        dest = (held if flagged else packets / packet) / f"{file_id}.pdf"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(pdf)
+        key_rows.append({"file_id": file_id, "participant_id": pid, "phase": phase, "packet": packet,
+                         "held_back": flagged, **{f"redacted_{k}": v for k, v in red.counts.items()}})
+        report_rows += [{"file_id": file_id, **row} for row in red.remaining_name_tokens]
+    packets.mkdir(parents=True, exist_ok=True)
     _write(packets / "RATING_INSTRUCTIONS.txt", "Rate each resume from 1 (poor) to 10 (excellent) for the target "
                                                 "role. Record rater_id, file_id, rating_1_10 in recruiter_ratings.csv.\n")
     _csv(packets / "recruiter_ratings_TEMPLATE.csv",
          pd.DataFrame({"rater_id": "", "file_id": sorted(k["file_id"] for k in key_rows), "rating_1_10": ""}))
-    if notes:
-        _write(packets / "ANONYMIZATION_NOTES.txt", "\n".join(notes) + "\n")
-    key = pd.DataFrame(key_rows)[["file_id", "participant_id", "phase"]]
-    return _csv(out / "KEY_do_not_share" / "rating_key.csv", key)
+    _csv(out / KEY_DIR / "redaction_report.csv",
+         pd.DataFrame(report_rows, columns=["file_id", "token", "line", "context", "match"]))
+    full_key = pd.DataFrame(key_rows)
+    _csv(out / KEY_DIR / "packet_key_full.csv", full_key)
+    return _csv(out / KEY_DIR / "rating_key.csv", full_key[["file_id", "participant_id", "phase"]])
+
+
+def mark_reviewed(out: Path, file_id: str, reviewer: str) -> Path:
+    """Release a held-back packet file after a human reviewed its remaining name occurrences (addendum 12.4)."""
+    from datetime import date as _date
+
+    src = out / HELD_BACK / f"{file_id}.pdf"
+    require_file(src, f"held-back packet {file_id}")
+    if not reviewer.strip():
+        raise DataMissingError("mark-reviewed: --reviewer is required")
+    key = read_csv(out / KEY_DIR / "packet_key_full.csv", "packet key", ["file_id", "packet"])
+    row = key.loc[key["file_id"] == file_id]
+    if row.empty:
+        raise DataMissingError(f"{file_id} is not in the packet key")
+    dest = out / "packets_for_raters" / str(row["packet"].iloc[0]) / f"{file_id}.pdf"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    src.replace(dest)
+    log = out / KEY_DIR / "reviews.csv"
+    pd.DataFrame([{"file_id": file_id, "reviewer": reviewer.strip(), "reviewed_on": _date.today().isoformat()}]).to_csv(
+        log, mode="a", header=not log.exists(), index=False, lineterminator="\n")
+    return dest
 
 
 # ---------------------------------------------------------------------------------------------- answer packets
 
 
 def make_answer_packets(sessions_dir: Path, out: Path, seed: int) -> Path:
+    """Blinded answers for human raters. E-mails, phone numbers, URLs and the participant's own name (the PERSON
+    entities of their parsed resume's contact section) are redacted; company and college names stay."""
+    from .redaction import redact_answer
+
     require_dir(sessions_dir, "interview session folders")
     rows, key = [], []
     for d in sorted(p for p in sessions_dir.iterdir() if p.is_dir()):
@@ -124,9 +150,11 @@ def make_answer_packets(sessions_dir: Path, out: Path, seed: int) -> Path:
         if not f.is_file():
             continue
         rec = json.loads(f.read_text(encoding="utf-8"))
+        names = [e["text"] for e in ((rec.get("resume") or {}).get("entities") or [])
+                 if e.get("label") == "PERSON" and e.get("section") == "contact"]
         for t in (rec.get("interview") or {}).get("turns", []):
             aid = f"{rec['session_id']}:{t['answer_id']}"
-            rows.append({"answer_id": aid, "question": t["question"]["text"], "answer": t["answer"]})
+            rows.append({"answer_id": aid, "question": t["question"]["text"], "answer": redact_answer(t["answer"], names)})
             key.append({"answer_id": aid, "participant_id": rec.get("participant_id"), "condition": rec.get("condition"),
                         "session_index": rec.get("session_index"), "pool": t["question"]["pool"]})
     if not rows:
@@ -135,7 +163,7 @@ def make_answer_packets(sessions_dir: Path, out: Path, seed: int) -> Path:
     template = pd.DataFrame(rows).assign(rater_id="", structure="", relevance="", specificity="", confidence="",
                                          overall="")
     _csv(out / "answers_for_raters.csv", template)
-    return _csv(out / "KEY_do_not_share" / "answer_key.csv", pd.DataFrame(key))
+    return _csv(out / KEY_DIR / "answer_key.csv", pd.DataFrame(key))
 
 
 # ---------------------------------------------------------------------------------------------- annotation
@@ -253,6 +281,10 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--annotator", required=True)
     i.add_argument("--texts", type=Path, required=True)
     i.add_argument("--out", type=Path, required=True)
+    mr = sub.add_parser("mark-reviewed")
+    mr.add_argument("--out", type=Path, required=True, help="the folder given to make-rating-packets --out")
+    mr.add_argument("--file-id", required=True)
+    mr.add_argument("--reviewer", required=True)
     f = sub.add_parser("log-flow")
     f.add_argument("--participant-id", required=True)
     f.add_argument("--study", required=True, choices=["interview", "resume"])
@@ -272,6 +304,8 @@ def main(argv: list[str] | None = None) -> int:
             result = make_answer_packets(args.sessions_dir, args.out, seed)
         elif args.cmd == "export-for-annotation":
             result = export_for_annotation(args.resumes, args.out)
+        elif args.cmd == "mark-reviewed":
+            result = mark_reviewed(args.out, args.file_id, args.reviewer)
         elif args.cmd == "import-annotations":
             result = import_annotations(args.export, args.annotator, args.texts, args.out)
         else:

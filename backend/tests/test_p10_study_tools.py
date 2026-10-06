@@ -36,13 +36,15 @@ def test_assign_rejects_duplicates(tmp_path):
         T.assign(src, tmp_path / "o", SEED)
 
 
+@pytest.mark.models
 def test_rating_packets_are_blinded_with_separate_key(tmp_path):
     data = tmp_path / "data"
     build_resume_study(data)
     study = data / "resume_study"
-    # add a DOCX with identifying metadata to check that it is cleared
+    # a DOCX with identifying metadata: the packet is a newly rendered PDF, so nothing of it survives
     d = docx.Document()
-    d.add_paragraph("Synthetic resume text")
+    d.add_paragraph("EXPERIENCE")
+    d.add_paragraph("Analyst | Infosys | Jan 2020 - Present")
     d.core_properties.author = "Synthetic Person Name"
     d.save(str(study / "files" / "synthetic_post.docx"))
     parts = pd.read_csv(study / "participants.csv")
@@ -60,9 +62,7 @@ def test_rating_packets_are_blinded_with_separate_key(tmp_path):
     for p in shared:
         if p.suffix in (".csv", ".txt"):
             assert "synthetic_P" not in p.read_text(encoding="utf-8")
-    blinded_docx = [p for p in shared if p.suffix == ".docx"]
-    assert blinded_docx and docx.Document(str(blinded_docx[0])).core_properties.author == ""
-    assert (packets / "ANONYMIZATION_NOTES.txt").is_file()  # PDFs flagged for manual metadata check
+    assert {p.suffix for p in shared if "packet_" in p.parent.name} == {".pdf"}  # always newly rendered PDFs
     again = pd.read_csv(T.make_rating_packets(study, tmp_path / "out2", SEED, n_packets=2))
     assert again.equals(key)  # deterministic
 

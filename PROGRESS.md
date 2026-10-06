@@ -320,3 +320,16 @@ the user asked me to create the version tags (local only).
 **Open question** — H4 (formula-vs-human correlation) was chosen as the 4th primary hypothesis so that n_primary matches the ethics application's α = 0.0125; the team must confirm or replace it before freezing.
 
 **Deviations introduced**: B-Stats-1.
+
+## P12.4 — Rating-packet de-identification
+
+**Built**
+- `eval/redaction.py`: contact-section PERSON names + exact re-occurrences anywhere, e-mails, phones, URLs, contact-section address lines → `[REDACTED]`; remaining name-token report; rendering to a new plain PDF (sections, bullets) with all metadata cleared and fixed dates.
+- `study_tools make-rating-packets` now produces redacted PDFs, holds back files with a non-empty report, writes `redaction_report.csv`, `packet_key_full.csv` and the rating key to `KEY_do_not_share/`; new `mark-reviewed` releases a held-back file and logs the review; `make-answer-packets` redacts e-mails, phones, URLs and the participant's own name (companies/colleges kept).
+- reportlab moved from a dev dependency to a runtime dependency (lock file updated).
+
+**Test results** — `test_p12_redaction.py` **5 passed** (the addendum's case: name in contact section and summary redacted, name in a project title flagged and held back; no e-mail/phone/LinkedIn/address left in the PDF; PDF metadata empty; release via mark-reviewed; answers redacted, Infosys kept) and `test_p10_study_tools.py` **7 passed** (packet test updated: packets are always newly rendered PDFs).
+
+**Finding during testing** — phone-number digit groups (e.g. "98765 43210") matched the 5-digit ZIP pattern, so the whole contact line was counted as an address; fixed by checking address cues only after e-mails/URLs/phones are removed.
+
+**Deviations introduced**: B-Redaction-1.

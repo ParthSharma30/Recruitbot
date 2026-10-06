@@ -339,3 +339,10 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - **ANCOVA inference:** OLS with HC3 robust standard errors and the usual large-sample (normal) inference of `statsmodels` `fit(cov_type="HC3")`; partial η² from the type-II ANOVA of the same (non-robust) model.
 - **Fourth primary hypothesis:** to match the ethics application's 4 primary hypotheses, the draft `hypotheses.yaml` now has H1 (A pre/post), H2 (recruiter ratings pre/post), H3 (ANCOVA on human overall), H4 (formula D_comp vs human overall, Spearman, one-sided). The choice of H4 was made during the build and must be confirmed by the team; former interview hypotheses are now secondary (S1–S4).
 - **Freeze rule:** a file counts as frozen only with `status: frozen` **and** a `frozen_on` date.
+
+### B-Redaction-1. De-identification details (addendum 12.4)
+- **Names:** the participant's names are the PERSON entities in the parsed contact section. Full names are redacted wherever they re-occur (exact, case-insensitive, whitespace-tolerant, whole word). Individual name tokens elsewhere (≥ 2 letters) are not auto-redacted — they are reported for manual review and the packet is held back (`held_back_pending_review/`) until `mark-reviewed`.
+- **Addresses:** a contact-section line is treated as a street address if, after removing e-mails/URLs/phones, it contains a street cue (road, street, nagar, sector, flat, block, floor, layout, …) or a 6-digit PIN / 5-digit ZIP; the whole line is replaced.
+- **URLs:** `http(s)://`, `www.`, LinkedIn/GitHub/GitLab paths, and bare domains with common TLDs (.com, .in, .io, .dev, .me, .org, .net, .co, .ai, .app, .site, .xyz).
+- **Output format:** every packet file is a new PDF rendered with reportlab from the redacted text (also for DOCX inputs); reportlab is therefore a runtime dependency. A limitation: if the NER does not tag the name as PERSON, the name is not known and only the token report (empty in that case) can't catch it — reviewers should still skim packets.
+- **Answer packets:** the participant's names come from the PERSON entities of the session's parsed resume contact section.
