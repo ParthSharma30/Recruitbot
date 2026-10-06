@@ -19,7 +19,7 @@ jobs:
       - name: Lint
         run: uv run ruff check backend eval scripts
       - name: Unit tests (no Ollama, no large models)
-        run: uv run pytest -m "not ollama and not models" --cov=backend/recruitbot --cov-report=term-missing
+        run: uv run pytest -m "not ollama and not models" --cov=backend/recruitbot --cov=eval --cov-report=term-missing
   frontend:
     runs-on: ubuntu-latest
     defaults:

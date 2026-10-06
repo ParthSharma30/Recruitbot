@@ -30,6 +30,7 @@ from ..stage4_interview.engine import InterviewEngine, InterviewError, Interview
 from ..stage4_interview.pools import PoolBuilder
 from ..stage5_feedback.engine import FeedbackEngine
 from ..study import SCREENING_CRITERIA, BackgroundAnswers, background_options, evaluate_screening, sus_score
+from ..study_export import StudyExportError, export_session, export_verified
 from ..timing import stage_timer
 from .services import Services
 
@@ -115,15 +116,32 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
     store = services.store if services else SessionStore(cfg.path(cfg.privacy.sessions_dir))
     svc = services or Services(cfg, store)
 
+    def sweep() -> list[str]:  # study sessions are deleted only after a verified export (addendum 12.6)
+        return store.sweep_expired(cfg.privacy.session_retention_days,
+                                   export_verified=lambda sid: export_verified(cfg, store, sid))
+
+    def export_study(rec: SessionRecord, trigger: str) -> dict[str, Any] | None:
+        """Export a study session to data/eval (addendum 12.6). A failure never blocks the participant: it is
+        logged (the session is then kept by retention, because no verified export exists) and reported."""
+        if not rec.participant_id:
+            return None
+        try:
+            r = export_session(cfg, store, rec.session_id, trigger)
+        except (StudyExportError, OSError) as exc:
+            log.error("study export failed session=%s trigger=%s: %s", rec.session_id, trigger, type(exc).__name__)
+            return {"verified": False}
+        log.info("study export session=%s trigger=%s verified=%s", rec.session_id, trigger, r.verified)
+        return {"verified": r.verified, "sha256": r.sha256}
+
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
-        removed = store.sweep_expired(cfg.privacy.session_retention_days)
+        removed = sweep()
         log.info("retention sweep on start removed=%d", len(removed))
 
         async def daily():
             while True:
                 await asyncio.sleep(cfg.privacy.retention_sweep_interval_hours * 3600)
-                n = len(store.sweep_expired(cfg.privacy.session_retention_days))
+                n = len(sweep())
                 log.info("retention sweep removed=%d", n)
 
         task = asyncio.create_task(daily())
@@ -224,6 +242,8 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
         if body.screening is not None and not body.screening.eligible:
             raise HTTPException(403, detail="not eligible: enrolment is blocked by the screening checklist")
         study = body.study or ("interview" if body.condition else None)
+        if body.participant_id and study is None:
+            raise HTTPException(422, detail="study ('interview' or 'resume') is required when participant_id is set")
         rec = store.create(participant_id=body.participant_id, study=study, condition=body.condition,
                            session_index=body.session_index, allow_cloud=body.allow_cloud,
                            provider="openai" if body.allow_cloud else "ollama",
@@ -325,7 +345,11 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
                     asked, body.answer, turn.answer_id, targets)
             rec.feedback.append(fb)
             rec.interview = state.model_dump()
+            if state.terminated and rec.ended_at is None:  # the interview ended on its own: the session ends here
+                rec.ended_at = datetime.now(UTC).isoformat()
             store.save(rec)
+            if state.terminated:
+                export_study(rec, "session_end")
             hidden = rec.condition == "control"
             return AnswerResponse(turn=turn, feedback=None if hidden else fb, feedback_hidden=hidden,
                                   next_question=state.current_question, terminated=state.terminated,
@@ -341,7 +365,11 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
             rec.interview = state.model_dump()
             rec.ended_at = datetime.now(UTC).isoformat()
             store.save(rec)
-            return {"terminated": True, "termination_reason": state.termination_reason}
+            out: dict[str, Any] = {"terminated": True, "termination_reason": state.termination_reason}
+            exported = export_study(rec, "session_end")
+            if exported is not None:
+                out["study_export"] = exported
+            return out
 
     # ------------------------------------------------------------------ study / report / delete
 
@@ -355,7 +383,11 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
             rec = store.load(sid)
             rec.sus = {"responses": body.responses, "score": score, "submitted_at": datetime.now(UTC).isoformat()}
             store.save(rec)
-        return {"sus_score": score}
+            exported = export_study(rec, "sus")
+        out: dict[str, Any] = {"sus_score": score}
+        if exported is not None:
+            out["study_export"] = exported
+        return out
 
     @app.post("/api/sessions/{sid}/background")
     def submit_background(sid: str, body: BackgroundAnswers) -> dict[str, Any]:

@@ -9,8 +9,12 @@ Subcommands:
   export-for-annotation  parser-extracted text of resumes for Label Studio / doccano, plus ner_gold/texts/
   import-annotations     Label Studio JSON or doccano JSONL export -> ner_gold/{annotator}/{doc_id}.jsonl
   log-flow               append one participant-flow event to data/eval/flow.csv (addendum 12.2)
+  export-session         copy a study session to data/eval with contact details stripped, verified by SHA-256 and
+                         logged in data/eval/export_log.csv (addendum 12.6; the API runs the same export automatically)
+  withdraw               delete a participant's data everywhere and write a receipt (addendum 12.6)
 
-Outputs go to the folder given with --out; nothing is written to results/.
+Outputs go to the folder given with --out (export-session and withdraw work on data/sessions/ and data/eval/);
+nothing is written to results/.
 """
 
 from __future__ import annotations
@@ -256,6 +260,49 @@ def log_flow(flow_path: Path, participant_id: str, study: str, stage: str, statu
     return flow_path
 
 
+# ---------------------------------------------------------------------------------------------- export / withdraw
+
+
+def export_session_cli(cfg, session_id: str):
+    """Addendum 12.6: the same export the API runs at session end and SUS submission."""
+    from recruitbot.session_store import SessionNotFoundError, SessionStore
+    from recruitbot.study_export import StudyExportError, export_session
+
+    store = SessionStore(cfg.path(cfg.privacy.sessions_dir))
+    try:
+        return export_session(cfg, store, session_id, "manual")
+    except SessionNotFoundError as exc:
+        raise DataMissingError(f"export-session: session {session_id} not found in {store.base}") from exc
+    except StudyExportError as exc:
+        raise DataMissingError(f"export-session: {exc}") from exc
+
+
+def _data_command(cfg, args) -> int:
+    from .withdrawal import WithdrawalRefusedError, withdraw
+
+    try:
+        if args.cmd == "export-session":
+            r = export_session_cli(cfg, args.session_id)
+            print(f"done: {r.path} (sha256 {r.sha256}, verified={str(r.verified).lower()}, "
+                  f"{r.redacted_strings} contact string(s) stripped)")
+        else:
+            report = withdraw(args.participant_id, cfg.path(cfg.privacy.sessions_dir), cfg.path(cfg.study.eval_dir),
+                              cfg.path(cfg.study.flow_file), cfg.study.analysis_lock_date, dry_run=args.dry_run)
+            print(report.summary())
+            if args.dry_run:
+                for p in report.session_dirs + report.files:
+                    print(f"  {p}")
+                for p, n in report.csv_rows.items():
+                    print(f"  {p}: {n} row(s)")
+    except DataMissingError as exc:
+        print(exc.code, file=sys.stderr)
+        return 2
+    except WithdrawalRefusedError as exc:
+        print(exc.code, file=sys.stderr)
+        return 3
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------- CLI
 
 
@@ -293,7 +340,14 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--reason", default="")
     f.add_argument("--date", default=None)
     f.add_argument("--flow", type=Path, default=cfg.path(cfg.study.flow_file))
+    x = sub.add_parser("export-session")
+    x.add_argument("--session-id", required=True)
+    w = sub.add_parser("withdraw")
+    w.add_argument("--participant-id", required=True)
+    w.add_argument("--dry-run", action="store_true", help="list what would be deleted, change nothing")
     args = ap.parse_args(argv)
+    if args.cmd in ("export-session", "withdraw"):
+        return _data_command(cfg, args)
     seed = cfg.reproducibility.global_seed
     try:
         if args.cmd == "assign":

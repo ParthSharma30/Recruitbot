@@ -29,10 +29,13 @@ test-fast:
 
 # What CI runs.
 test-ci:
-	uv run pytest -m "not ollama and not models" --cov=backend/recruitbot --cov-report=term-missing
+	uv run pytest -m "not ollama and not models" --cov=backend/recruitbot --cov=eval --cov-report=term-missing
 
+# Addendum 12.7: >= 85 % on backend/recruitbot AND on eval/, each checked separately.
 coverage:
-	uv run pytest --cov=backend/recruitbot --cov-report=term-missing --cov-report=html --cov-fail-under=85
+	uv run pytest --cov=backend/recruitbot --cov=eval --cov-report=html
+	uv run coverage report --include="backend/recruitbot/*" --fail-under=85
+	uv run coverage report --include="eval/*" --fail-under=85
 
 lint:
 	uv run ruff check backend eval scripts

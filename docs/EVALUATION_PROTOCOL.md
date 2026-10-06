@@ -42,6 +42,14 @@ consented, randomised, visit_1 … visit_4, analysed; statuses: done, dropped, w
 required unless the status is done). `eval/participant_flow.py` reports counts per stage and arm (arm from
 `data/eval/assignments.csv`, written by `study_tools assign`), dropout reasons, and a CONSORT flow diagram.
 
+**Study data export and withdrawal (addendum 12.6).** Study sessions are exported automatically into
+`data/eval/{interview_study|resume_study}/sessions/` when a session ends and when the SUS questionnaire is
+submitted (contact details stripped, SHA-256 verified, logged in `data/eval/export_log.csv`); the 30-day automatic
+deletion never removes a study session without a verified export. A participant who withdraws is removed with
+`python -m eval.study_tools withdraw --participant-id X` (all studies, packets and keys; flow rows replaced by one
+`withdrawn` row; receipt in `data/eval/withdrawals.csv`). After `study.analysis_lock_date` withdrawal is refused.
+Details: `docs/DATA_HANDLING.md`.
+
 ## 1. NER evaluation (spec 15.1)
 
 1. `python -m eval.study_tools export-for-annotation --resumes <folder> --out <folder>` writes the parser's

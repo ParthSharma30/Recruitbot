@@ -34,7 +34,13 @@ export default function Report() {
   };
 
   const remove = async () => {
-    if (!window.confirm("Delete all data of this session from the server? This cannot be undone.")) return;
+    const message = report?.participant_id
+      ? "Delete the working copy of this session from the server? This cannot be undone. Study sessions are also " +
+        "saved for the researchers (contact details removed) when the session ends and when you submit the " +
+        "questionnaire; this button does not delete that copy. To have it deleted, withdraw from the study by " +
+        "contacting the research team with your participant ID."
+      : "Delete all data of this session from the server? This cannot be undone.";
+    if (!window.confirm(message)) return;
     setDeleting(true);
     try {
       await api.deleteSession(sid);

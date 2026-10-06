@@ -17,9 +17,14 @@ All runtime data lives in `data/sessions/{session_id}/` (git-ignored), one folde
 
 - The uploaded file name is not stored (only its extension), because file names often contain a person's name.
 - **Retention:** sessions older than `privacy.session_retention_days` (default **30 days**) are deleted when the
-  server starts and every 24 hours after that.
+  server starts and every 24 hours after that. **Exception (addendum 12.6):** a study session (participant ID set)
+  is deleted only if a verified, up-to-date export of it exists in `data/eval/` (see "Study-data export" below);
+  otherwise it is kept and a warning with the session ID (no content) is logged. A session whose `session.json`
+  cannot be read is kept for the same reason.
 - **Deletion:** "Delete my data" in the Report page (`DELETE /api/sessions/{id}`) removes the whole session
-  folder immediately. In-memory embedding caches for the session are dropped at the same time.
+  folder immediately. In-memory embedding caches for the session are dropped at the same time. For a study session
+  it does **not** remove the exported study copy in `data/eval/` (the confirmation dialog says so); that copy is
+  removed by withdrawal (below).
 - Evaluation data (`data/eval/`) and harness outputs (`results/`) are git-ignored; they are kept until the research
   team deletes them, under the study's own data-management plan.
 
@@ -62,6 +67,46 @@ session folder *does* contain the prompts; it is part of the session data and is
   UI shows a "NOT APPROVED" banner until `study.consent_approved: true`.
 - Cloud evaluation of study answers (reliability study) runs only with an explicit `--allow-cloud-eval` flag and
   should be used only if the study's approval permits sending de-identified answers to OpenAI.
+
+## Study-data export before automatic deletion (addendum 12.6)
+
+- **When.** A study session is exported when it ends (the interview reaches its end, or "End interview") and again
+  when the SUS questionnaire is submitted. The API runs the export itself; `python -m eval.study_tools
+  export-session --session-id <id>` runs the same export by hand.
+- **Where.** `data/eval/interview_study/sessions/{session_id}/` or `data/eval/resume_study/sessions/{session_id}/`.
+  A study session must name its study; the API refuses a participant ID without one.
+- **What.** `session.json`, `llm_calls.jsonl`, `timings.json` and `background.json`, unchanged except that the
+  participant's stored contact details are stripped: `resume.contact` is emptied and every exact occurrence of the
+  e-mail addresses, phone numbers and links found in the resume text becomes `[REDACTED]` — in the parse and in the
+  LLM call log, whose ATS-advice prompts quote the resume text. Names stay (they are needed to redact the answer
+  packets). An original upload, if one was kept at all, is never exported.
+- **Verification.** The copy is written to a temporary folder, moved into place and read back; its SHA-256 (over the
+  sorted file names and per-file hashes) must equal that of the content written. Each export appends a row to
+  `data/eval/export_log.csv`: time, session ID, participant ID, study, trigger, number of files, SHA-256 of the copy,
+  SHA-256 of the live session files at export time, verified (true/false), path. Retention requires the latest row to
+  be verified, the copy to still match its hash, **and** the live session to be unchanged since — so a change made
+  after the last export is never lost.
+- A failed export never blocks the participant: the API logs an error (no content) and returns
+  `study_export.verified = false`; retention then keeps the session.
+
+## Withdrawal (addendum 12.6)
+
+`python -m eval.study_tools withdraw --participant-id X [--dry-run]` deletes the participant's data everywhere:
+session folders with that participant ID in `data/sessions/` and in every `data/eval/**/sessions/` folder (all
+studies); every CSV row under `data/eval/` with that `participant_id`; through the IDs those rows and sessions link
+to, every row with the participant's session IDs, answer IDs or blinded packet file IDs (ratings, redaction reports,
+reviews, answer packets, export log); the files those IDs name (rating-packet PDFs, held back or not, the resumes in
+`resume_study/files/`, a target JD once no other participant uses it, fairness resumes linked by `res_id` in a CSV
+that also carries the `participant_id`). Rating and answer packets are found only if their `--out` folder is inside
+`data/eval/`, so keep them there. The participant's rows in `flow.csv` are replaced by one row per study with status
+`withdrawn` (stage = last stage reached, reason "withdrew consent; data deleted"; nothing else), so the CONSORT
+diagram still counts the withdrawal; the arm is no longer known because the assignment row is deleted too. A receipt
+with only the participant ID and the date is appended to `data/eval/withdrawals.csv`. `--dry-run` lists what would
+be deleted and changes nothing.
+
+**Lock date.** After `study.analysis_lock_date` (config, `YYYY-MM-DD`; on the date itself withdrawal still works)
+the command refuses with exit code 3, explains why and deletes nothing: from then on the data set is frozen for the
+pre-registered analysis. The consent text must tell participants this date.
 
 ## Screening and participant flow (addendum 12.2)
 

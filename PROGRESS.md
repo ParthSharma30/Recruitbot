@@ -352,3 +352,20 @@ the user asked me to create the version tags (local only).
 - Replace the placeholder repository URL (and add a DOI) before publishing.
 
 **Deviations introduced**: B-Release-1.
+
+## P12.6 — Study-data export before automatic deletion, withdrawal
+
+**Built**
+- `recruitbot/study_export.py`: export of study sessions to `data/eval/interview_study/sessions/` or `data/eval/resume_study/sessions/` (session files unchanged except the participant's e-mail/phone/links, which are removed from the parse **and** from the LLM call log, where the ATS-advice prompt quotes the resume), atomic write via a temporary folder, read-back SHA-256 verification, `data/eval/export_log.csv`.
+- API: export when the interview ends (on its own or via `/interview/end`) and when the SUS is submitted; failures are logged and reported without blocking the participant; a participant ID requires a study (422).
+- Retention: a study session is deleted only after a verified export whose copy still matches its hash and whose live session has not changed since; otherwise it is kept with a warning (IDs only). Unreadable sessions are kept.
+- `eval/withdrawal.py` + `study_tools withdraw --participant-id X [--dry-run]`: deletes live and exported sessions, every linked CSV row and file in `data/eval/` (participants, keys, ratings, packets incl. held-back ones, answer packets, SUS, assignments, export log, fairness resume if linked), replaces the flow rows with one `withdrawn` row, writes an ID+date receipt to `data/eval/withdrawals.csv`, and refuses after `study.analysis_lock_date` (exit code 3, nothing deleted). `study_tools export-session` runs the export by hand.
+- Report page: for study sessions the "Delete my data" confirmation says that the study copy is not deleted and how to withdraw. Consent placeholder updated (study copy, withdrawal, lock date).
+
+**Test results** — `test_p12_export.py` **11 passed** (contact stripped from parse and LLM log, other bytes unchanged, log row and hashes, resume-study destination, refusals, tamper/changed-session detection, retention keeps unexported/changed/unreadable study sessions and logs a warning, server-start sweep, SUS-triggered export, export failure reported; with the real models: export on natural interview end and on `/interview/end`, synthetic resume's e-mail present in the live log and absent from the export). A mutation check (retention guard disabled) made the three retention tests fail. `test_p12_withdrawal.py` **6 passed** (everything of one participant removed across all studies and packet folders, all other files byte-identical, same-stem file in another study kept, shared JD kept, flow row replaced and still valid, receipt ID+date only, dry run changes nothing, lock date refused after / allowed on the date, CLI exit codes 0/2/3). Frontend **20 passed** (new `report.test.tsx`).
+
+**Open questions**
+- Set `study.analysis_lock_date` and put the same date into the approved consent text.
+- Should "Delete my data" in study mode also withdraw the participant (delete the export)? Currently it deletes only the working copy and points to withdrawal, so the lock-date rule stays in one place.
+
+**Deviations introduced**: B-Export-1.

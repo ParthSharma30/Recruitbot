@@ -17,7 +17,7 @@ Run through every item before publishing the repository or archiving a release.
       `licenses/META_LLAMA_3_COMMUNITY_LICENSE.txt` present.
 - [ ] **Attribution:** "Built with Meta Llama 3" in the README, the application footer and the paper's
       acknowledgments (`docs/PAPER_TEXT_SNIPPETS.md`).
-- [ ] **Tests and coverage:** `make test` and `make coverage` pass (coverage ≥ 85 %).
+- [ ] **Tests and coverage:** `make test` and `make coverage` pass (coverage ≥ 85 % on `backend/recruitbot` and, separately, on `eval/`).
 - [ ] **Hypotheses frozen** before any confirmatory analysis is reported (`config/hypotheses.yaml`: `status: frozen`,
       `frozen_on`).
 - [ ] **Version tagged:** `git tag -a vX.Y.Z -m "RecruitBot X.Y.Z"`; `CITATION.cff` `version` and `date-released`

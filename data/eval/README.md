@@ -34,13 +34,14 @@ resume_study/files/{pre_file|post_file}     # the resumes (PDF/DOCX)
 resume_study/jds/{jd_file}                  # the job description each participant targeted
 resume_study/rating_key.csv        # file_id, participant_id, phase (pre|post)   (from make-rating-packets; never shown to raters)
 resume_study/recruiter_ratings.csv # rater_id, file_id, rating_1_10            (file_id = blinded packet id)
+resume_study/sessions/{session_id}/ # resume-study sessions exported by the app (addendum 12.6)
 ```
 `jd_file` is an addition to the spec's column list: A, κ, M and CRI cannot be computed without the target JD.
 
 ## 15.4 Interview study — `interview_study/`
 ```
-interview_study/sessions/{session_id}/session.json      # copied unchanged from data/sessions/{session_id}/
-interview_study/sessions/{session_id}/llm_calls.jsonl
+interview_study/sessions/{session_id}/session.json      # exported by the app (addendum 12.6); contact details stripped
+interview_study/sessions/{session_id}/llm_calls.jsonl   # (+ timings.json, background.json if given)
 interview_study/human_ratings.csv   # rater_id, answer_id, structure, relevance, specificity, confidence, overall   (1–10)
 ```
 Each `session.json` must carry `participant_id`, `condition` (treatment|control) and `session_index` (1–4).
@@ -59,7 +60,8 @@ participant_id, condition, item_1, ..., item_10     (1–5)
 ## Fairness audit (addendum 12.1) — `fairness/`
 ```
 fairness/resumes/{res_id}.pdf|.docx        # de-identified resumes
-fairness/consent.csv                       # res_id, fairness_consent   (only "yes" is used; others are refused)
+fairness/consent.csv                       # res_id, fairness_consent[, participant_id]   (only "yes" is used;
+                                           #   participant_id, if given, lets `withdraw` find the resume)
 fairness/jds/{jd_id}.txt
 fairness/variants.yaml                     # tracked in git (reviewed substitution sets)
 fairness/logged_answers.csv                # answer_id, answer   (fixed answers for the follow-up check)
@@ -71,3 +73,11 @@ flow.csv            # participant_id, study, stage, status, date, reason   (writ
 assignments.csv     # participant_id, condition   (copy of study_tools assign output; gives the arm)
 screening_log.csv   # date, study, eligible, failed_criteria   (written by the app for ineligible screenings; anonymous)
 ```
+
+## Export log and withdrawals (addendum 12.6)
+```
+export_log.csv      # exported_at, session_id, participant_id, study, trigger (session_end|sus|manual), n_files,
+                    #   sha256, source_sha256, verified, path        (written by the app / study_tools export-session)
+withdrawals.csv     # participant_id, date                            (receipts written by study_tools withdraw)
+```
+Keep rating- and answer-packet output folders (`--out`) inside `data/eval/` so that `withdraw` finds them.

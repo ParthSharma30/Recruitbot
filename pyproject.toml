@@ -92,7 +92,7 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
-source = ["backend/recruitbot"]
+source = ["backend/recruitbot", "eval"]
 omit = ["backend/tests/*"]
 
 [tool.ruff]

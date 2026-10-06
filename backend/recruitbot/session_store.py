@@ -1,12 +1,14 @@
 """Session store (spec 14): data/sessions/{session_id}/ with session.json, llm_calls.jsonl, timings.json.
 
 Only extracted text is stored, never the original upload (unless privacy.store_original_uploads is true).
-Sessions older than privacy.session_retention_days are deleted by ``sweep_expired``.
+Sessions older than privacy.session_retention_days are deleted by ``sweep_expired`` (study sessions only after a
+verified export, addendum 12.6).
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import shutil
@@ -14,12 +16,16 @@ import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
 
 from .schemas import ATSResult, FeedbackResult, JDClause, MatchResult, ParsedResume
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+log = logging.getLogger("recruitbot.session_store")
 _SID = re.compile(r"^[0-9a-f]{32}$")
 
 
@@ -139,17 +145,35 @@ class SessionStore:
 
     # ------------------------------------------------------------------ retention
 
-    def sweep_expired(self, days: int, now: datetime | None = None) -> list[str]:
+    def sweep_expired(self, days: int, now: datetime | None = None,
+                      export_verified: Callable[[str], tuple[bool, str]] | None = None) -> list[str]:
+        """Delete sessions older than ``days``. A study session (participant_id set) is deleted only if
+        ``export_verified(sid)`` confirms a verified, up-to-date export (addendum 12.6); otherwise it is kept and a
+        warning is logged. Without ``export_verified`` no study session is ever deleted. A session whose
+        session.json exists but cannot be read is kept as well (it might be a study session)."""
         cutoff = (now or datetime.now(UTC)) - timedelta(days=days)
         removed = []
         for sid in self.list_ids():
+            path = self.dir(sid) / "session.json"
+            rec = None
             try:
-                created = datetime.fromisoformat(self.load(sid).created_at)
-            except (SessionNotFoundError, ValueError):
+                rec = self.load(sid)
+                created = datetime.fromisoformat(rec.created_at)
+            except SessionNotFoundError:
                 created = datetime.fromtimestamp(self.dir(sid).stat().st_mtime, UTC)
-            if created < cutoff:
-                self.delete(sid)
-                removed.append(sid)
+            except ValueError:
+                if path.is_file() and datetime.fromtimestamp(path.stat().st_mtime, UTC) < cutoff:
+                    log.warning("retention: kept session=%s: session.json unreadable, cannot rule out study data", sid)
+                continue
+            if created >= cutoff:
+                continue
+            if rec is not None and rec.participant_id:
+                ok, why = export_verified(sid) if export_verified else (False, "no export check available")
+                if not ok:
+                    log.warning("retention: kept study session=%s: no verified export (%s)", sid, why)
+                    continue
+            self.delete(sid)
+            removed.append(sid)
         return removed
 
     # ------------------------------------------------------------------ io

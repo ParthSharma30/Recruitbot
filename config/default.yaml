@@ -136,4 +136,4 @@ study:
   eval_dir: data/eval             # study exports, screening log, flow, withdrawals (git-ignored)
   screening_log: data/eval/screening_log.csv
   flow_file: data/eval/flow.csv
-  analysis_lock_date: null        # YYYY-MM-DD; after this date withdrawals are refused (12.6)
+  analysis_lock_date: null        # YYYY-MM-DD; after this date withdrawals are refused (12.6); null = never refused

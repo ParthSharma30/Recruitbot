@@ -36,18 +36,24 @@ comes from `config/default.yaml` through `backend/recruitbot/config.py` (unknown
 | `stage4_interview/` | `pools` (Q_T, Q_B, Q_S, dedupe), `conversation` (ConversationChain + window memory), `retrieval` (FAISS), `answer_wsgs`, `engine` (Algorithm 1 state machine) |
 | `stage5_feedback/` | `star` (extraction + verbatim filter), `dimensions`, `lexicon_match` (hedges/fillers), `reference`, `bertscore_wrap`, `explain`, `engine` |
 | `llm/` | `prompts` (registry + hashes), `ollama`, `openai_provider`, `factory` (local by default), `client` (render → call → strip scratchpad → parse → validate → retry → structured failure), `call_log` |
-| `session_store.py`, `timing.py`, `study.py`, `logging_policy.py` | Session files and retention, per-stage latency, SUS formula, log hygiene |
+| `session_store.py`, `timing.py`, `study.py`, `logging_policy.py` | Session files and retention (study sessions only after a verified export), per-stage latency, SUS formula, screening criteria and background questions, log hygiene |
+| `study_export.py` | Addendum 12.6: export of study sessions to `data/eval/` (contact details stripped), SHA-256 verification, export log, the check retention relies on |
 | `api/` | FastAPI app (`app.py`) and lazily-loaded shared services (`services.py`) |
 
 ## Request flow
 
-1. `POST /api/sessions` → session folder; provider fixed per session (Ollama unless `allow_cloud=true` and a key exists).
+1. Study mode first: `GET /api/study/screening-criteria`, `POST /api/study/screening` (ineligible → anonymous row in
+   the screening log, enrolment blocked), `GET /api/study/consent`. Then `POST /api/sessions` → session folder;
+   provider fixed per session (Ollama unless `allow_cloud=true` and a key exists); study sessions carry participant
+   ID, study, consents and screening result; `POST …/background` stores the optional questionnaire (consent-gated).
 2. `POST …/resume` → Stage 1 (only extracted text is stored). `POST …/jd` → JD clauses.
 3. `POST …/analyze` → Stage 2 (M, gaps) and Stage 3 (A, κ, advice for failed criteria, CRI).
 4. `POST …/interview/start` → pools; first question. `POST …/interview/answer` → Algorithm 1 step (Stage 4) and
    feedback (Stage 5); the next question or termination. State is persisted after every step, so the server is
    stateless between requests (except caches).
-5. `GET …/report`, `GET …/timings`, `DELETE …` (removes the whole folder).
+5. `POST …/sus` (study mode). `GET …/report`, `GET …/timings`, `DELETE …` (removes the whole folder).
+6. Study sessions (participant ID set) are exported to `data/eval/` when the interview ends and when the SUS is
+   submitted (`study_export.py`); retention deletes them only after a verified export.
 
 ## Algorithm 1 (Stage 4)
 
@@ -69,8 +75,11 @@ appended (2 retries) and then reported as a structured failure; nothing is inven
 
 Each script reads only `data/eval/` (or a directory passed explicitly), fails with exit code 2 if its data is
 missing, writes to `results/{run_id}/{script}/` with a provenance line in every CSV and a `manifest.json`, and is
-re-run end to end by `make reproduce`. `stats.py` evaluates `config/hypotheses.yaml`; `figures.py` and
-`make_paper_tables.py` render only from results files.
+re-run end to end by `make reproduce`. `stats.py` evaluates `config/hypotheses.yaml` (confirmatory only once the
+hypotheses are frozen); `figures.py` and `make_paper_tables.py` render only from results files. Addendum P12 adds
+`power_planning.py`, `fairness_audit.py` and `participant_flow.py` (all in `make reproduce`), `redaction.py` (rating
+and answer packets) and `withdrawal.py`. `study_tools.py` holds the operator commands (assign, packets, annotation
+import/export, log-flow, export-session, withdraw); none of them writes to `results/`.
 
 ## Frontend (`frontend/`)
 

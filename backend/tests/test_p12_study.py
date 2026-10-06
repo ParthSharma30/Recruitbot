@@ -79,10 +79,10 @@ def test_ineligible_people_cannot_enrol_and_eligible_result_is_stored(env):
 
 def test_background_requires_consent_and_valid_values(env):
     c, cfg, tmp = env
-    no = c.post("/api/sessions", json={"participant_id": "P2", "consents": {"background": False}}).json()["session_id"]
+    no = c.post("/api/sessions", json={"participant_id": "P2", "study": "resume", "consents": {"background": False}}).json()["session_id"]
     assert c.post(f"/api/sessions/{no}/background", json={"age_band": "22-25"}).status_code == 403
     assert not (tmp / "s" / no / "background.json").exists()
-    yes = c.post("/api/sessions", json={"participant_id": "P3", "consents": {"background": True}}).json()["session_id"]
+    yes = c.post("/api/sessions", json={"participant_id": "P3", "study": "resume", "consents": {"background": True}}).json()["session_id"]
     for bad in ({"age_band": "17"}, {"english_proficiency": 6}, {"target_field": "law"},
                 {"comment": "free text is not allowed"}, {"gender": "x"}):
         assert c.post(f"/api/sessions/{yes}/background", json=bad).status_code == 422, bad
