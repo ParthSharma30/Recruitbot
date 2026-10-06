@@ -87,7 +87,7 @@ Ollama under that licence. A copy of the licence text, as served by Ollama for t
 ## Copyleft check
 
 Automatic scan of **every** Python distribution on disk in the environment — direct, transitive and vendored inside
-other packages (177 metadata files read from site-packages, independent of what is importable) — and every npm
+other packages (195 metadata files read from site-packages, independent of what is importable) — and every npm
 package under `frontend/node_modules` (277 package.json files) for GPL/LGPL/AGPL in the licence metadata. Since
 Phase P13.4 RecruitBot has no GPL dependency: the former evaluation dependencies pingouin (GPL-3.0) and krippendorff
 (GPL-3.0-or-later) were replaced by `eval/reliability.py`.
@@ -97,6 +97,7 @@ Phase P13.4 RecruitBot has no GPL dependency: the former evaluation dependencies
   - autocommand (vendored: setuptools/_vendor) 2.2.2: LGPLv3; a copy vendored inside setuptools (MIT; setuptools/_vendor), which spaCy, thinc and textstat require. Inside setuptools only two jaraco.text command-line helper scripts use it; RecruitBot does not import it (checked: not in sys.modules after loading the API, the eval harness, the spaCy pipeline and textstat).
 - Offered under a choice that includes a permissive licence (the permissive option applies):
   - pyphen 0.18.1: LICENSE file: 'Pyphen is released under the GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-license' -> used under MPL 1.1; the only dictionary RecruitBot uses (hyph_en_US.dic, via textstat) is 'BSD-style' (README_hyph_en_US.txt). Transitive dependency of textstat (ATS criterion L4).
+  - text-unidecode 1.3: LICENSE.txt: 'you can redistribute it and/or modify it under the terms of either: GPL or GPLv2+, or Artistic License' -> used under the Artistic License. Needed only by python-slugify for the Kaggle CLI (development tool that downloads the Phase P14 public data); not used by RecruitBot or the evaluation code.
 
 ## To verify
 
