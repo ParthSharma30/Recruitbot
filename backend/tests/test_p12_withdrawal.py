@@ -83,6 +83,7 @@ def tree(tmp_path):
     _w(ev / "fairness" / "resumes" / "r02.pdf", b"%PDF-fair-r02")
     _w(ev / "matching" / "resumes" / "r01.pdf", b"%PDF-matching-r01-not-a-participant")  # same stem, other study
     _w(ev / "matching" / "judgments.csv", "rater_id,jd_id,res_id,grade\nM1,j1,r01,2\n")
+    _w(ev / "withdrawal_requests.csv", "participant_id,date\nP07,2026-10-01\nP08,2026-10-02\n")  # P13.3
     _w(ev / "screening_log.csv", "date,study,eligible,failed_criteria\n2026-09-01,interview,false,EX1\n")
     _w(ev / "flow.csv", ",".join(FLOW_COLUMNS) + "\n"
        + "".join(f"P07,interview,{s},done,2026-09-0{i + 1},\n"
@@ -134,6 +135,8 @@ def test_withdraw_deletes_everything_of_the_participant_only(tree, tmp_path):
     answers = pd.read_csv(ev / "packets" / "answers_for_raters.csv")
     assert list(answers["answer_id"]) == [f"{SID['P08'][0]}:a1"] and answers["answer"][0] == "multi\nline answer"
     assert len(pd.read_csv(ev / "interview_study" / "human_ratings.csv")) == 2
+    # the processed request is removed (the receipt replaces it); other requests stay
+    assert list(pd.read_csv(ev / "withdrawal_requests.csv")["participant_id"]) == ["P08"]
     # flow: P07's rows replaced by one 'withdrawn' row at the last stage reached; P08 unchanged
     flow = validate_flow(pd.read_csv(ev / "flow.csv"), "flow.csv")
     mine = flow[flow["participant_id"] == "P07"]

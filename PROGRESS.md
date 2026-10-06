@@ -441,3 +441,17 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 **Open question** — contact-section words (e.g. the city) no longer count as resume keywords; confirm this is acceptable.
 
 **Deviations introduced**: B-ATS-6.
+
+## P13.3 — Delete vs withdraw in study mode
+
+**Built**
+- API: `POST /api/sessions/{sid}/withdrawal-request` — study sessions only (409 otherwise); appends `participant_id,date` to `data/eval/withdrawal_requests.csv` and returns the lock date; deletes nothing. `GET /api/config` already carries `study.analysis_lock_date`.
+- Report page: in study mode (session has a participant ID) two buttons, each with its own confirmation — **"Delete this working copy"** (unchanged deletion; the confirmation says the study copy stays) and **"Withdraw from the study"** (shows the participant ID, explains that the research team will delete all study data before the lock date — the date when configured — and records the request; a confirmation message appears and the button is disabled). Outside study mode the single "Delete my data" button is unchanged.
+- `study_tools withdraw` removes a processed participant's request rows like their other rows (receipt stays).
+- Docs: DATA_HANDLING, consent placeholder, EVALUATION_PROTOCOL, ARCHITECTURE, data/eval/README, PROJECT_OVERVIEW, PAPER_DEVIATIONS **B-Study-2**.
+
+**Test results** — `test_p13_withdrawal_request.py` **4 passed** (request = ID + date only, nothing deleted — live session, export and export log unchanged; repeated requests recorded; 409 for non-study sessions, 404 unknown; working-copy deletion keeps the study copy; lock date in the config). `test_p12_withdrawal.py` **6 passed** (processed request row removed, others kept). Frontend `report.test.tsx` **6 passed** (single button outside study mode; two buttons in study mode; each has its own confirmation; withdrawal shows the ID and the lock date, sends only the request and never a DELETE; cancelling sends nothing); all frontend tests **24 passed**; TypeScript clean.
+
+**Open question** — the team needs a routine for processing `withdrawal_requests.csv` (who checks it, how often).
+
+**Deviations introduced**: B-Study-2.

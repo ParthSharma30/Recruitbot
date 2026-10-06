@@ -51,7 +51,8 @@ comes from `config/default.yaml` through `backend/recruitbot/config.py` (unknown
 4. `POST …/interview/start` → pools; first question. `POST …/interview/answer` → Algorithm 1 step (Stage 4) and
    feedback (Stage 5); the next question or termination. State is persisted after every step, so the server is
    stateless between requests (except caches).
-5. `POST …/sus` (study mode). `GET …/report`, `GET …/timings`, `DELETE …` (removes the whole folder).
+5. `POST …/sus` (study mode). `GET …/report`, `GET …/timings`, `DELETE …` (removes the whole folder);
+   `POST …/withdrawal-request` (study sessions: records participant ID + date for the research team, deletes nothing).
 6. Study sessions (participant ID set) are exported to `data/eval/` when the interview ends and when the SUS is
    submitted (`study_export.py`); retention deletes them only after a verified export.
 

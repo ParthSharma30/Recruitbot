@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import csv
 import logging
+import threading
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -115,6 +117,7 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
     apply_log_policy()
     store = services.store if services else SessionStore(cfg.path(cfg.privacy.sessions_dir))
     svc = services or Services(cfg, store)
+    withdrawal_lock = threading.Lock()
 
     def sweep() -> list[str]:  # study sessions are deleted only after a verified export (addendum 12.6)
         return store.sweep_expired(cfg.privacy.session_retention_days,
@@ -409,6 +412,28 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
     @app.get("/api/sessions/{sid}/timings")
     def timings(sid: str) -> list[dict[str, Any]]:
         return store.timings(sid)
+
+    @app.post("/api/sessions/{sid}/withdrawal-request")
+    def withdrawal_request(sid: str) -> dict[str, Any]:
+        """Phase P13.3: the participant asks to withdraw. Only a request is recorded (participant ID + date) in
+        data/eval/withdrawal_requests.csv; nothing is deleted here — the research team runs `study_tools withdraw`."""
+        rec = store.load(sid)
+        if not rec.participant_id:
+            raise HTTPException(409, detail="this is not a study session, so there is no study to withdraw from")
+        path = cfg.path(cfg.study.eval_dir) / "withdrawal_requests.csv"
+        today = datetime.now(UTC).date().isoformat()
+        with withdrawal_lock:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            new = not path.exists()
+            with path.open("a", encoding="utf-8", newline="") as fh:
+                w = csv.writer(fh, lineterminator="\n")
+                if new:
+                    w.writerow(["participant_id", "date"])
+                w.writerow([rec.participant_id, today])
+        log.info("withdrawal request recorded session=%s", sid)
+        lock = cfg.study.analysis_lock_date
+        return {"recorded": True, "participant_id": rec.participant_id, "date": today,
+                "analysis_lock_date": lock.isoformat() if lock else None}
 
     @app.delete("/api/sessions/{sid}")
     def delete_session(sid: str) -> dict[str, Any]:

@@ -48,6 +48,9 @@ submitted (contact details stripped, SHA-256 verified, logged in `data/eval/expo
 deletion never removes a study session without a verified export. A participant who withdraws is removed with
 `python -m eval.study_tools withdraw --participant-id X` (all studies, packets and keys; flow rows replaced by one
 `withdrawn` row; receipt in `data/eval/withdrawals.csv`). After `study.analysis_lock_date` withdrawal is refused.
+Participants can request withdrawal in the app ("Withdraw from the study", Phase P13.3); requests are listed in
+`data/eval/withdrawal_requests.csv` (ID + date) and the team runs the command — the app never deletes study data
+itself.
 Details: `docs/DATA_HANDLING.md`.
 
 ## 1. NER evaluation (spec 15.1)

@@ -79,5 +79,6 @@ screening_log.csv   # date, study, eligible, failed_criteria   (written by the a
 export_log.csv      # exported_at, session_id, participant_id, study, trigger (session_end|sus|manual), n_files,
                     #   sha256, source_sha256, verified, path        (written by the app / study_tools export-session)
 withdrawals.csv     # participant_id, date                            (receipts written by study_tools withdraw)
+withdrawal_requests.csv  # participant_id, date                       (requests from the app, Phase P13.3; to process)
 ```
 Keep rating- and answer-packet output folders (`--out`) inside `data/eval/` so that `withdraw` finds them.

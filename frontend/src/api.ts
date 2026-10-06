@@ -49,7 +49,10 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const api = {
-  config: () => request<{ cloud_available: boolean; study: { consent_approved: boolean } }>("/api/config"),
+  config: () =>
+    request<{ cloud_available: boolean; study: { consent_approved: boolean; analysis_lock_date?: string | null } }>(
+      "/api/config",
+    ),
   consent: () => request<{ text: string; approved: boolean }>("/api/study/consent"),
   screeningCriteria: () => request<ScreeningInfo>("/api/study/screening-criteria"),
   screening: (study: StudyKind, answers: Record<string, boolean>) =>
@@ -81,4 +84,9 @@ export const api = {
   submitSUS: (sid: string, responses: number[]) =>
     request<{ sus_score: number }>(`/api/sessions/${sid}/sus`, json("POST", { responses })),
   deleteSession: (sid: string) => request<{ deleted: boolean }>(`/api/sessions/${sid}`, { method: "DELETE" }),
+  withdrawalRequest: (sid: string) =>
+    request<{ recorded: boolean; participant_id: string; date: string; analysis_lock_date: string | null }>(
+      `/api/sessions/${sid}/withdrawal-request`,
+      json("POST"),
+    ),
 };

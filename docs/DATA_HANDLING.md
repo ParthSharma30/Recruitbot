@@ -21,10 +21,15 @@ All runtime data lives in `data/sessions/{session_id}/` (git-ignored), one folde
   is deleted only if a verified, up-to-date export of it exists in `data/eval/` (see "Study-data export" below);
   otherwise it is kept and a warning with the session ID (no content) is logged. A session whose `session.json`
   cannot be read is kept for the same reason.
-- **Deletion:** "Delete my data" in the Report page (`DELETE /api/sessions/{id}`) removes the whole session
-  folder immediately. In-memory embedding caches for the session are dropped at the same time. For a study session
-  it does **not** remove the exported study copy in `data/eval/` (the confirmation dialog says so); that copy is
-  removed by withdrawal (below).
+- **Deletion:** outside study mode, "Delete my data" in the Report page (`DELETE /api/sessions/{id}`) removes the
+  whole session folder immediately; in-memory embedding caches for the session are dropped at the same time.
+  **In study mode (Phase P13.3)** there are two clearly labelled choices, each with its own confirmation:
+  - **"Delete this working copy"** — the same deletion of the session folder; the exported study copy in
+    `data/eval/` stays (the confirmation says so);
+  - **"Withdraw from the study"** — shows the participant ID and explains that the research team will delete all
+    their study data before the analysis lock date; it records a request (participant ID + date only) in
+    `data/eval/withdrawal_requests.csv` (`POST /api/sessions/{id}/withdrawal-request`) and **deletes nothing by
+    itself** — study data are never deleted silently. The team then runs `study_tools withdraw` (below).
 - Evaluation data (`data/eval/`) and harness outputs (`results/`) are git-ignored; they are kept until the research
   team deletes them, under the study's own data-management plan.
 
@@ -103,6 +108,11 @@ that also carries the `participant_id`). Rating and answer packets are found onl
 diagram still counts the withdrawal; the arm is no longer known because the assignment row is deleted too. A receipt
 with only the participant ID and the date is appended to `data/eval/withdrawals.csv`. `--dry-run` lists what would
 be deleted and changes nothing.
+
+**Withdrawal requests (Phase P13.3).** Requests made in the app are listed in `data/eval/withdrawal_requests.csv`
+(participant ID, date). The team processes them with `study_tools withdraw`; that command removes the participant's
+request rows together with the rest of their data, and the receipt in `withdrawals.csv` remains. A request made after
+the lock date stays in the file (withdraw then refuses), so the team can answer the participant.
 
 **Lock date.** After `study.analysis_lock_date` (config, `YYYY-MM-DD`; on the date itself withdrawal still works)
 the command refuses with exit code 3, explains why and deletes nothing: from then on the data set is frozen for the
