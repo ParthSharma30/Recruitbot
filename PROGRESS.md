@@ -369,3 +369,35 @@ the user asked me to create the version tags (local only).
 - Should "Delete my data" in study mode also withdraw the participant (delete the export)? Currently it deletes only the working copy and points to withdrawal, so the lock-date rule stays in one place.
 
 **Deviations introduced**: B-Export-1.
+
+## P12.7 — Acceptance for Phase P12
+
+**Verification run (2026-10-06)**
+- `make coverage` (full backend suite incl. Ollama and model tests) → **352 passed** in 14 min 21 s. Coverage, each package gated separately at 85 %: `backend/recruitbot` **97.99 %**, `eval/` **92.13 %**. (A first run had 1 failure: Ollama's own llama runner crashed natively — `exit status 0xc0000409` in the Ollama server log, HTTP 500 — during `test_ollama_round_trip`; RecruitBot reported it as a structured provider error. The test passed alone and the full rerun passed; reported here, not hidden.)
+- Frontend: **20 passed**; `tsc --noEmit` clean; production build succeeds.
+- `make reproduce` without real data: `power_planning` runs (all 7 expected values reproduced: 48/60, 28/35, 74/92, 56/62, 85/94, 120, 66), then the pipeline stops with exit code 2 at the first missing data set. `fairness_audit` and `participant_flow` are in the pipeline and fail loudly on empty data (test).
+- `gitleaks detect --log-opts=--all`: 21 commits, **no leaks found**. Tracked under `data/` and `results/`: only `data/sessions/.gitkeep`, `data/eval/README.md`, `data/eval/fairness/variants.yaml`, `results/.gitkeep`. All lexicons and prompts tracked; all test fixtures synthetic.
+- `make coverage` now measures `backend/recruitbot` and `eval/` and fails if either is below 85 %; CI measures both.
+- `docs/PAPER_DEVIATIONS.md` index regenerated from the headings (65 entries incl. B-Fairness-1, B-Study-1, B-Stats-1, B-Redaction-1, B-Release-1, B-Export-1).
+- Tags (local only, not pushed): `v1.0.0` = end of the original build (P0–P11, commit 67ee04e); `v1.1.0` = end of P12.
+
+**Acceptance checklist**
+- [x] All new tests pass; coverage ≥ 85 % on `backend/recruitbot` (97.99 %) and `eval/` (92.13 %).
+- [x] `fairness_audit`, `participant_flow`, `power_planning` run inside `make reproduce`; fairness and flow fail loudly without real data.
+- [x] `power_planning` reproduces the expected table exactly (test).
+- [x] `stats.py` refuses confirmatory analysis while hypotheses are draft (test).
+- [x] Rating packets contain no contact details or contact-section names (test); flagged packets are held back.
+- [x] Study sessions are never auto-deleted before a verified export (test); withdrawal works and respects the lock date (test).
+- [x] `LICENSE` chosen by the user (Apache-2.0); `THIRD_PARTY_NOTICES.md`, `CITATION.cff`, Llama attribution and `docs/PAPER_TEXT_SNIPPETS.md` added.
+- [x] `docs/EVALUATION_PROTOCOL.md`, `docs/DATA_HANDLING.md`, `docs/PAPER_DEVIATIONS.md` updated for every change.
+- [x] `PROGRESS.md` updated, with the open questions below.
+
+**Open questions for the authors (all of P12)**
+1. **Hypotheses:** H4 (formula-vs-human correlation) was made the 4th primary hypothesis so that `n_primary = 4` matches the ethics application's α = 0.0125 — confirm or replace it, then freeze (`status: frozen`, `frozen_on`) before data collection.
+2. **Fairness variants:** review `data/eval/fairness/variants.yaml` (names, gender/region assignment, college tiers, city sizes).
+3. **κ context sensitivity:** name substitutions changed κ for one synthetic pair because `en_core_web_trf` noun chunking is context-sensitive. Keep the spec's κ definition (current) or make it per-line?
+4. **Lock date:** set `study.analysis_lock_date` and state the same date in the approved consent text.
+5. **"Delete my data" in study mode** deletes the working copy only and points to withdrawal; should it withdraw the participant instead?
+6. **GPL evaluation dependencies:** `pingouin` (GPL-3.0) and `krippendorff` (GPL-3.0-or-later) are used only by `eval/`; confirm this is acceptable with the Apache-2.0 release or replace them.
+7. **Citation:** confirm the given/family split of "Aarthy S. L." and "S. P. Raja" in `CITATION.cff`; replace the placeholder repository URL; optionally archive on Zenodo for a DOI.
+8. **Consent text** is still a placeholder pending ethics approval (unchanged from P10).
