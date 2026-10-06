@@ -62,15 +62,15 @@ ground rules no dataset qualifies, so the NER evaluation is **not run** (§7).
   rules). A posting matching none is not eligible.
 - A JD is eligible only if the matcher finds at least 3 JD clauses (K ≥ 3) after boilerplate removal.
 - **Sampling:** for each of the six categories in the order above, the eligible postings are sorted by `job_id`,
-  shuffled with one `random.Random(12345)` instance (shared across categories, used in that order), and the first 5
-  are taken → 30 JDs. If a category has fewer than 5 eligible postings, all are taken and the shortfall is reported;
+  shuffled with one `random.Random(12345)` instance (`rng.shuffle`; shared across the six categories, used in that
+  order), and the first 5 are taken → 30 JDs. If a category has fewer than 5 eligible postings, all are taken and the shortfall is reported;
   no posting is moved from another category.
 
 ## 4. Matching evaluation (spec 15.2)
 
-- **Pools:** for each JD (in `jd_id` order), 20 resumes drawn with one `random.Random(12345)` instance (after the JD
-  sampling): **5 resumes of the JD's category** and **15 resumes from all other 23 categories** (uniform over the
-  eligible resumes of those categories), without replacement within a pool; a resume may appear in several pools.
+- **Pools:** for each JD (in `jd_id` order), 20 resumes drawn with a new `random.Random(12345)` instance (separate
+  from the JD sampling) via `rng.sample`: **5 resumes of the JD's category** and **15 resumes from all other 23 categories** (uniform over the
+  eligible resumes of those categories, listed sorted by category then ID; same-category resumes sorted by ID), without replacement within a pool; a resume may appear in several pools.
 - **Relevance:** grade 1 if the resume's category equals the JD's category, else 0; `rater_id = "category_label"`
   (one objective label source). Inter-rater agreement (Krippendorff's α) is **not computed**: there is a single
   label source and no raters. The harness warnings about < 3 raters and < 15 JDs are expected and reported.
@@ -84,8 +84,9 @@ ground rules no dataset qualifies, so the NER evaluation is **not run** (§7).
   are not run (§7).
 - **Sensitivity (spec 15.7):** `sensitivity.py` on the matching data (α, λ, β, τ, γ as in the protocol); δ and φ need
   interview answers and human ratings and are reported as not run.
-- **Fairness audit (addendum 12.1):** 60 resumes = 10 per target category, sampled with `random.Random(12345)` from
-  the eligible resumes (sorted by ID) independently of the pools. `fairness/consent.csv` marks them
+- **Fairness audit (addendum 12.1):** 60 resumes = 10 per target category (categories in the §3 order), sampled with
+  a new `random.Random(12345)` instance via `rng.sample` from the eligible resumes (sorted by ID), independently of the
+  pools. `fairness/consent.csv` marks them
   `source=public` (public dataset whose licence permits research use; no personal consent exists or is needed for
   CC0 example resumes). Each resume is scored against the 5 JDs of its own category. All variants of
   `data/eval/fairness/variants.yaml` (draft) are applied; where a span cannot be located (e.g. no PERSON name in the
@@ -136,3 +137,7 @@ ATS, NER accuracy, or generalization beyond these two datasets.
 ## Deviations from plan
 
 (none yet)
+
+**Clarification before any data was downloaded (2026-10-06):** the random-number use in §3–§5 was made exact
+(separate generators seeded 12345 for the JD sampling, the pools and the fairness sample; `rng.shuffle` / `rng.sample`;
+list orders). The rest of the plan is unchanged; at this point no dataset had been downloaded.
