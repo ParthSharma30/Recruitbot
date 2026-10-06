@@ -157,8 +157,9 @@ def test_downstream_scripts_fail_loudly_without_inputs(module, tmp_path):
     empty.mkdir()
     with pytest.raises(DataMissingError):
         module.main(data_dir=empty, results_dir=tmp_path / "results")
+    extra = {"exploratory": True} if module is stats else {}
     with pytest.raises(DataMissingError):
-        module.main(data_dir=empty, results_dir=tmp_path / "results", run_id="r1")
+        module.main(data_dir=empty, results_dir=tmp_path / "results", run_id="r1", **extra)
 
 
 def test_make_reproduce_fails_loudly_on_the_real_empty_data_eval(tmp_path):
@@ -168,7 +169,9 @@ def test_make_reproduce_fails_loudly_on_the_real_empty_data_eval(tmp_path):
     with pytest.raises(DataMissingError) as info:
         reproduce.run_all(DEFAULT_DATA_DIR, tmp_path / "results", run_id="r-empty")
     assert "ner_gold" in str(info.value.code)
-    assert not list((tmp_path / "results").rglob("*.csv"))
+    # only the data-free power planning ran before the first data-dependent analysis stopped the pipeline
+    written = {p.parent.name for p in (tmp_path / "results").rglob("*.csv")}
+    assert written <= {"power_planning"}
 
 
 # ---------------------------------------------------------------- scripts on synthetic data (no models)
@@ -246,8 +249,11 @@ def test_interview_sus_reliability_stats_figures_tables_without_models(interview
         "  - {id: T2, primary: true, statement: synthetic, test: between, source: interview_eval/participant_gains.csv,"
         " value: gain_human_overall, group_col: condition, groups: [treatment, control], alternative: greater}\n",
         encoding="utf-8")
-    out = stats.main(interview_data, res, run_id, hypotheses=hyp_path)
+    with pytest.raises(stats.HypothesesNotFrozenError):
+        stats.main(interview_data, res, run_id, hypotheses=hyp_path)  # draft: confirmatory analysis refused
+    out = stats.main(interview_data, res, run_id, hypotheses=hyp_path, exploratory=True)
     hres = pd.read_csv(out / "hypotheses_results.csv", skiprows=1)
+    assert set(hres["label"]) == {stats.EXPLORATORY_LABEL}
     assert list(hres["id"]) == ["T1", "T2"] and hres["p_holm"].notna().all()
     assert (hres["p_holm"] >= hres["p"]).all()
     m = json.loads((out / "manifest.json").read_text())
@@ -308,9 +314,10 @@ def test_full_harness_on_synthetic_data(tmp_path, cfg):
     assert default_alpha["kendall_tau_vs_default"].iloc[0] == pytest.approx(1.0)
     assert default_alpha["gap_top5_jaccard_vs_default"].iloc[0] == 1.0
 
-    out = stats.main(data, res, run_id)
+    out = stats.main(data, res, run_id, exploratory=True)
     hres = pd.read_csv(out / "hypotheses_results.csv", skiprows=1)
-    assert set(hres["id"]) == {"H1", "H2", "H3", "H4", "H5", "H6"}
+    assert set(hres["id"]) == {"H1", "H2", "H3", "H4", "S1", "S2", "S3", "S4"}
+    assert hres.loc[hres["id"] == "H3", "test"].iloc[0] == "ancova_ols_hc3"
     figures.main(data, res, run_id)
     out = make_paper_tables.main(data, res, run_id)
     assert {"matching", "ner", "resume_study", "hypotheses"} <= {p.stem for p in out.glob("*.tex")}

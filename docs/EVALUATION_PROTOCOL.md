@@ -145,6 +145,33 @@ open questions); the paper must state the actual provenance before submission.
 - Sensitivity power analysis: the minimum detectable effect at 80% power for the achieved sample size.
 - SUS: odd items contribute (score − 1), even items (5 − score); the sum × 2.5; mean, SD, median and bootstrap CI.
 
+### 8a. Primary interview analysis: ANCOVA (addendum 12.3)
+
+The primary interview outcome is the **human-rated overall** score; formula scores are secondary. The primary
+analysis is ANCOVA, `final ~ group + baseline`, with baseline = session 1 and final = session 4, fitted by OLS with
+HC3 robust standard errors. Reported: the adjusted group difference (treatment − control) with its 95% CI, partial
+η², the standardized effect (adjusted difference ÷ pooled SD of the final score), and p before and after Holm
+correction. Assumptions are checked: homogeneity of regression slopes (group × baseline interaction, p < 0.05 =
+violated) and normality of the residuals (Shapiro–Wilk). If either fails, the pre-declared fallback — Mann–Whitney U
+on the gains — is run as well, and both results are reported, labelled. Participants without a session-1 or
+session-4 score are excluded from the ANCOVA (never imputed) and counted in the participant flow.
+
+### 8b. Hypotheses freeze rule
+
+`eval/stats.py` refuses confirmatory analyses while `config/hypotheses.yaml` has `status: draft`. With
+`--exploratory` (or `make reproduce` → `python -m eval.reproduce --exploratory`) it runs them and labels every output
+"EXPLORATORY — hypotheses not frozen". Only the research team freezes the file (`status: frozen`,
+`frozen_on: YYYY-MM-DD`), before data collection.
+
+### 8c. A-priori power planning
+
+`eval/power_planning.py` (no study data needed) reproduces the sample-size table of the ethics application: power
+0.80, two-sided, planning α = 0.05 / `n_primary` (= 0.0125 with 4 primary hypotheses), non-parametric inflation
+1/0.864, ANCOVA pre–post correlation 0.5 (n = n_t-test × (1 − ρ²)), dropout 20% for four visits and 10% for one
+visit, and the Fisher z approximation for the formula-vs-human correlation. With these inputs: ANCOVA d = 0.6 → 48
+per group analysable / 60 to recruit; d = 0.8 → 28 / 35; gain-score Mann–Whitney d = 0.6 → 74 / 92; paired d_z = 0.5
+→ 56 / 62; d_z = 0.4 → 85 / 94; correlation r = 0.3 → 120 answers, r = 0.4 → 66 answers.
+
 ## 9. Figures and tables
 
 `eval/figures.py` draws per-participant trajectories with the group mean ± 95% CI band, NDCG bar charts with CI

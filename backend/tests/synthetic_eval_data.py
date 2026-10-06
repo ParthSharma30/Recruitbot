@@ -122,14 +122,14 @@ def build_interview(root: Path) -> list[str]:
     answer_ids, human = [], []
     for p in range(1, 7):
         cond = "treatment" if p <= 3 else "control"
-        for s_idx in (1, 2):
+        for s_idx in (1, 4):  # first and final (session 4) visits
             sid = f"synthetic{p}{s_idx}" + "0" * 22
             d = base / sid
             d.mkdir(parents=True)
             turns, feedback, gaps = [], [], []
             for a in (1, 2):
                 pool = "behavioral" if a == 1 else "technical"
-                quality = 5 + (1.5 if cond == "treatment" else 0.3) * (s_idx - 1) + rng.normal(0, 0.5)
+                quality = 5 + (0.5 if cond == "treatment" else 0.1) * (s_idx - 1) + rng.normal(0, 0.5)
                 aid = f"a{a}"
                 follow = cond == "treatment" and a == 1
                 turns.append({"question": {"id": f"q{a}", "pool": pool, "text": f"Synthetic question {a}?",

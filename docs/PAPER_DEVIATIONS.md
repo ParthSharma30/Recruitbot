@@ -333,3 +333,9 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - **Fairness consent:** the consent screen offers a second optional box (de-identified resume may be used in the fairness audit), stored as `consents.fairness_audit`; the audit itself reads `fairness/consent.csv`.
 - **Arm** in the flow report comes from `assignments.csv` (the spec's flow.csv has no arm column); without it, arms are "unassigned" with a warning.
 - **API additions:** `GET /api/study/screening-criteria`, `POST /api/study/screening`, `POST /api/sessions/{sid}/background` (403 without background consent; 422 for any value outside the allowed set or any extra field).
+
+### B-Stats-1. Power planning and ANCOVA details (addendum 12.3)
+- **ANCOVA sample size** uses the design-factor method: n per group = n(two-sample t-test, d) × (1 − ρ²) with ρ = 0.5. This reproduces the ethics-application table exactly (an alternative — inflating d to d/√(1 − ρ²) — gives 49 instead of 48 for d = 0.6). "To recruit" is computed from the unrounded n.
+- **ANCOVA inference:** OLS with HC3 robust standard errors and the usual large-sample (normal) inference of `statsmodels` `fit(cov_type="HC3")`; partial η² from the type-II ANOVA of the same (non-robust) model.
+- **Fourth primary hypothesis:** to match the ethics application's 4 primary hypotheses, the draft `hypotheses.yaml` now has H1 (A pre/post), H2 (recruiter ratings pre/post), H3 (ANCOVA on human overall), H4 (formula D_comp vs human overall, Spearman, one-sided). The choice of H4 was made during the build and must be confirmed by the team; former interview hypotheses are now secondary (S1–S4).
+- **Freeze rule:** a file counts as frozen only with `status: frozen` **and** a `frozen_on` date.

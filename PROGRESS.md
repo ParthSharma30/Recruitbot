@@ -306,3 +306,17 @@ the user asked me to create the version tags (local only).
 **Test results** — `test_p12_study.py` **10 passed**; frontend **17 passed** (incl. screening blocks enrolment, interview-only criterion hidden for the resume study, no consent before screening, background form only after consent and without free text); P7/P10/P12.2 API and tool tests pass together; fail-loudly test now covers `fairness_audit` and `participant_flow`.
 
 **Deviations introduced**: B-Study-1.
+
+## P12.3 — A-priori power planning and ANCOVA
+
+**Built**
+- `eval/power_planning.py` (no data needed; CSV, LaTeX, manifest; first step of `make reproduce`): reproduces the expected table exactly — ANCOVA d = 0.6 → 48/60, d = 0.8 → 28/35; Mann–Whitney d = 0.6 → 74/92; paired d_z = 0.5 → 56/62, d_z = 0.4 → 85/94; correlation r = 0.3 → 120, r = 0.4 → 66 (α = 0.05/4).
+- `eval/stats.py`: `ancova()` (OLS + HC3, adjusted difference + CI, partial η², standardized effect, slopes-homogeneity and residual-normality checks, pre-declared Mann–Whitney-on-gains fallback reported alongside), `correlation_test()`, hypothesis types `ancova` and `correlation`, freeze rule (draft → refused; `--exploratory` → every output labelled "EXPLORATORY — hypotheses not frozen"); `eval.reproduce --exploratory` forwards it.
+- `eval/interview_eval.py`: `participant_primary.csv` (session-1 baseline / session-4 final, human overall primary, D_comp secondary) and `formula_human_pairs.csv`.
+- `config/hypotheses.yaml`: still **draft**, `n_primary: 4`, H3 is the ANCOVA on human-rated overall.
+
+**Test results** — `test_p12_power_stats.py` **9 passed** (expected table exactly; n_primary consistency; ANCOVA equals statsmodels HC3 coefficient, p and CI; assumption failure triggers the labelled fallback; refusal while draft; frozen file runs unlabelled); `test_p9_eval.py` **23 passed** after updating for the freeze rule.
+
+**Open question** — H4 (formula-vs-human correlation) was chosen as the 4th primary hypothesis so that n_primary matches the ethics application's α = 0.0125; the team must confirm or replace it before freezing.
+
+**Deviations introduced**: B-Stats-1.

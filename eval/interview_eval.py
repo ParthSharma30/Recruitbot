@@ -104,6 +104,25 @@ def participant_gains(traj: pd.DataFrame, human_by_ps: pd.Series | None) -> pd.D
     return pd.DataFrame(rows)
 
 
+BASELINE_SESSION, FINAL_SESSION = 1, 4
+
+
+def primary_outcomes(ans: pd.DataFrame, traj: pd.DataFrame, human_by_ps: pd.Series) -> pd.DataFrame:
+    """ANCOVA inputs (addendum 12.3): baseline = session 1, final = session 4, per participant. The primary outcome
+    is the human-rated overall score; D_comp (formula) is secondary. Participants without session 1 or 4 get NaN
+    and drop out of the ANCOVA (never imputed)."""
+    rows = []
+    for (pid, cond), g in traj.groupby(["participant_id", "condition"]):
+        by_s = g.set_index("session_index")
+        rows.append({
+            "participant_id": pid, "condition": cond,
+            "baseline_human_overall": human_by_ps.get((pid, BASELINE_SESSION), np.nan),
+            "final_human_overall": human_by_ps.get((pid, FINAL_SESSION), np.nan),
+            "baseline_D_comp": by_s["D_comp"].get(BASELINE_SESSION, np.nan),
+            "final_D_comp": by_s["D_comp"].get(FINAL_SESSION, np.nan)})
+    return pd.DataFrame(rows)
+
+
 def formula_vs_human(ans: pd.DataFrame, human_mean: pd.DataFrame) -> pd.DataFrame:
     merged = ans.merge(human_mean, on="answer_id")
     rows = []
@@ -155,6 +174,9 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
     run.write_csv("session_group_means.csv", session_group_means(ans))
     run.write_csv("trajectories.csv", traj)
     run.write_csv("participant_gains.csv", gains)
+    run.write_csv("participant_primary.csv", primary_outcomes(ans, traj, human_by_ps))
+    pairs = ans[["answer_id", "pool", "D_comp"]].merge(human_mean[["answer_id", "overall"]], on="answer_id")
+    run.write_csv("formula_human_pairs.csv", pairs.rename(columns={"overall": "human_overall"}))
 
     rp = run.cfg.reproducibility
     tests = []

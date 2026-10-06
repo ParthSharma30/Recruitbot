@@ -30,6 +30,7 @@ from .manifest import sha256_file
 
 NORMALITY_ALPHA = 0.05
 HYPOTHESES_PATH = REPO_ROOT / "config" / "hypotheses.yaml"
+EXPLORATORY_LABEL = "EXPLORATORY — hypotheses not frozen"
 
 
 # ---------------------------------------------------------------------------------------------- bootstrap
@@ -188,6 +189,66 @@ def fisher_z_mean(rhos: list[float], weights: list[float] | None = None) -> floa
     return float(np.tanh(np.sum(w * np.arctanh(r)) / np.sum(w)))
 
 
+# ---------------------------------------------------------------------------------------------- ANCOVA (addendum 12.3)
+
+
+def ancova(df: pd.DataFrame, final: str, baseline: str, group: str, treatment: str, control: str,
+           n_resamples: int, seed: int, alpha: float = 0.05) -> dict[str, Any]:
+    """final ~ group + baseline (OLS, HC3 robust SEs). Reports the adjusted group difference (treatment - control)
+    with its 95% CI, partial eta^2, the standardized effect (adjusted difference / pooled SD of the final score)
+    and p. Assumption checks: homogeneity of regression slopes (group x baseline interaction) and Shapiro-Wilk on
+    the residuals; if either fails, the pre-declared fallback (Mann-Whitney U on gains) is run as well and both are
+    reported, labelled."""
+    import statsmodels.formula.api as smf
+    from statsmodels.stats.anova import anova_lm
+
+    d = df[[final, baseline, group]].dropna()
+    d = d[d[group].isin([treatment, control])].rename(columns={final: "final", baseline: "baseline", group: "g"})
+    n_t, n_c = int((d["g"] == treatment).sum()), int((d["g"] == control).sum())
+    if n_t < 3 or n_c < 3:
+        raise ValueError("ANCOVA needs n >= 3 per group")
+    d["treat"] = (d["g"] == treatment).astype(float)
+    ols = smf.ols("final ~ treat + baseline", data=d).fit()
+    robust = smf.ols("final ~ treat + baseline", data=d).fit(cov_type="HC3")
+    diff = float(robust.params["treat"])
+    lo, hi = (float(x) for x in robust.conf_int(alpha).loc["treat"])
+    table = anova_lm(ols, typ=2)
+    ss_eff, ss_res = float(table.loc["treat", "sum_sq"]), float(table.loc["Residual", "sum_sq"])
+    ft, fc = d.loc[d["treat"] == 1, "final"], d.loc[d["treat"] == 0, "final"]
+    pooled = float(np.sqrt(((n_t - 1) * ft.var(ddof=1) + (n_c - 1) * fc.var(ddof=1)) / (n_t + n_c - 2)))
+    inter = smf.ols("final ~ treat * baseline", data=d).fit()
+    p_slopes = float(inter.pvalues["treat:baseline"])
+    p_resid = float(st.shapiro(ols.resid).pvalue) if np.ptp(ols.resid) > 0 else 0.0
+    out: dict[str, Any] = {
+        "test": "ancova_ols_hc3", "n_x": n_t, "n_y": n_c, "adjusted_difference": diff,
+        "ci95_adjusted_difference": (lo, hi), "p": float(robust.pvalues["treat"]),
+        "partial_eta_squared": ss_eff / (ss_eff + ss_res),
+        "effect_name": "standardized_adjusted_difference", "effect": diff / pooled if pooled > 0 else float("nan"),
+        "slopes_interaction_p": p_slopes, "residual_shapiro_p": p_resid,
+        "assumptions_ok": p_slopes >= NORMALITY_ALPHA and p_resid >= NORMALITY_ALPHA}
+    if not out["assumptions_ok"]:
+        failed = [n for n, ok in (("homogeneity of slopes", p_slopes >= NORMALITY_ALPHA),
+                                  ("normal residuals", p_resid >= NORMALITY_ALPHA)) if not ok]
+        gains_t = (ft - d.loc[d["treat"] == 1, "baseline"]).to_numpy()
+        gains_c = (fc - d.loc[d["treat"] == 0, "baseline"]).to_numpy()
+        mw = st.mannwhitneyu(gains_t, gains_c, alternative="two-sided")
+        out.update(assumption_failures="; ".join(failed),
+                   fallback_test="mann_whitney_u_on_gains (pre-declared fallback)",
+                   fallback_statistic=float(mw.statistic), fallback_p=float(mw.pvalue),
+                   fallback_ci95_mean_diff=bootstrap_ci_diff(gains_t, gains_c, n_resamples, seed))
+    return out
+
+
+def correlation_test(x, y, alternative: str = "two-sided") -> dict[str, Any]:
+    """Spearman rho between formula and human scores (planned with the Fisher z approximation)."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if x.size < 3:
+        raise ValueError("correlation needs n >= 3")
+    res = st.spearmanr(x, y, alternative=alternative)
+    return {"test": "spearman", "n": int(x.size), "p": float(res.pvalue), "effect_name": "spearman_rho",
+            "effect": float(res.statistic), "alternative": alternative}
+
+
 # ---------------------------------------------------------------------------------------------- hypotheses
 
 
@@ -217,6 +278,13 @@ def evaluate_hypotheses(run_dir: Path, hyp: dict[str, Any], n_resamples: int, se
                 y = df.loc[df[h["group_col"]] == g1, h["value"]].dropna()
                 res = between_compare(x, y, n_resamples, seed, alt)
                 res["mde_at_80pct_power"] = mde_between(res["n_x"], res["n_y"], alpha, 0.8, alt)
+            elif h["test"] == "ancova":
+                treatment, control = h["groups"]
+                res = ancova(df, h["final"], h["baseline"], h["group_col"], treatment, control, n_resamples, seed)
+                res["mde_at_80pct_power"] = mde_between(res["n_x"], res["n_y"], alpha, 0.8)
+            elif h["test"] == "correlation":
+                sub = df[[h["x"], h["y"]]].dropna()
+                res = correlation_test(sub[h["x"]], sub[h["y"]], alt)
             else:
                 raise KeyError(f"unknown test type {h['test']!r} in hypothesis {h['id']}")
             res["status"] = "tested"
@@ -231,22 +299,51 @@ def evaluate_hypotheses(run_dir: Path, hyp: dict[str, Any], n_resamples: int, se
     return out
 
 
+class HypothesesNotFrozenError(SystemExit):
+    def __init__(self, message: str):
+        super().__init__(f"ERROR (hypotheses not frozen): {message}")
+
+
+def check_frozen(hyp: dict[str, Any], exploratory: bool) -> str | None:
+    """Confirmatory analyses need ``status: frozen`` with a ``frozen_on`` date; otherwise they are refused unless
+    ``exploratory`` is set, in which case every output carries the EXPLORATORY label (addendum 12.3)."""
+    if hyp.get("status") == "frozen" and hyp.get("frozen_on"):
+        return None
+    if not exploratory:
+        raise HypothesesNotFrozenError(
+            f"config/hypotheses.yaml has status {hyp.get('status')!r}; confirmatory analyses are refused until the "
+            "research team sets status: frozen and frozen_on: YYYY-MM-DD. Use --exploratory to run them labelled "
+            "as exploratory.")
+    return EXPLORATORY_LABEL
+
+
 def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: Path | None = None,
-         hypotheses: Path = HYPOTHESES_PATH) -> Path:
+         hypotheses: Path = HYPOTHESES_PATH, exploratory: bool = False) -> Path:
     if run_id is None:
         raise DataMissingError("stats needs --run-id of a run whose other scripts already produced their outputs")
-    run = start_run("stats", data_dir, results_dir, run_id, config)
     hyp = load_hypotheses(hypotheses)
+    label = check_frozen(hyp, exploratory)
+    run = start_run("stats", data_dir, results_dir, run_id, config)
     run.extra["hypotheses_sha256"] = sha256_file(hypotheses)
     run.extra["hypotheses_status"] = hyp.get("status")
+    run.extra["n_primary"] = hyp.get("n_primary")
     rp = run.cfg.reproducibility
     table = evaluate_hypotheses(results_dir / run.run_id, hyp, rp.bootstrap_resamples, rp.global_seed)
     for h in hyp["hypotheses"]:
         run.track(results_dir / run.run_id / h["source"])
+    if label:
+        table.insert(0, "label", label)
+        run.extra["label"] = label
+        run.write_text("README.md", f"<!-- {run.provenance()} -->\n# {label}\n\nThese tests were run while "
+                                    "config/hypotheses.yaml was not frozen. They are exploratory, not confirmatory.\n")
     run.write_csv("hypotheses_results.csv", table)
     run.finish()
     return run.out
 
 
 if __name__ == "__main__":
-    cli(main, "Evaluate the pre-declared hypotheses (config/hypotheses.yaml) for one run")
+    def _args(ap):
+        ap.add_argument("--exploratory", action="store_true",
+                        help="run although the hypotheses are not frozen; every output is labelled EXPLORATORY")
+
+    cli(main, "Evaluate the pre-declared hypotheses (config/hypotheses.yaml) for one run", _args)

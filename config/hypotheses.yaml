@@ -1,11 +1,15 @@
-# Pre-declared statistical hypotheses (spec 15.8). The SHA-256 of this file is recorded in every stats manifest.
+# Pre-declared statistical hypotheses (spec 15.8, addendum 12.3). The SHA-256 of this file is recorded in every
+# stats manifest.
 #
-# STATUS: DRAFT. These hypotheses were written from the claims the study design in spec Section 15 is built to
-# test. The research team must review them and set `status: frozen` (with the date) BEFORE any study data are
-# collected or analysed. Any change after data collection must be reported as a deviation in the paper.
+# STATUS: DRAFT. Written from the study design in the specification. Only the research team freezes it, by setting
+# `status: frozen` and `frozen_on: YYYY-MM-DD` BEFORE any study data are collected. While it is a draft,
+# eval/stats.py refuses confirmatory analyses; with --exploratory every output is labelled
+# "EXPLORATORY — hypotheses not frozen". Any change after freezing must be reported as a deviation in the paper.
 status: draft
 frozen_on: null
 alpha: 0.05
+# Number of primary hypotheses. power_planning.py uses alpha / n_primary as the planning alpha (Bonferroni).
+n_primary: 4
 
 hypotheses:
   # ---------------------------------------------------------------- primary (Holm–Bonferroni across these)
@@ -29,17 +33,37 @@ hypotheses:
 
   - id: H3
     primary: true
-    statement: "In the interview study, the gain in D_comp from the first to the final session is larger in the treatment group (adaptive interview + feedback) than in the control group."
-    test: between
-    source: interview_eval/participant_gains.csv
-    value: gain_D_comp
+    statement: "In the interview study, the human-rated overall score at the final session (session 4) is higher in the treatment group than in the control group, adjusting for the session-1 score (ANCOVA, HC3; pre-declared fallback: Mann-Whitney U on gains if an assumption fails)."
+    test: ancova
+    source: interview_eval/participant_primary.csv
+    final: final_human_overall
+    baseline: baseline_human_overall
     group_col: condition
     groups: [treatment, control]
-    alternative: greater
 
   - id: H4
     primary: true
-    statement: "In the interview study, the gain in blinded human overall ratings from the first to the final session is larger in the treatment group than in the control group."
+    statement: "Per answer, the formula composite score D_comp correlates positively with the blinded human overall rating."
+    test: correlation
+    source: interview_eval/formula_human_pairs.csv
+    x: D_comp
+    y: human_overall
+    alternative: greater
+
+  # ---------------------------------------------------------------- secondary (reported without Holm adjustment)
+  - id: S1
+    primary: false
+    statement: "Secondary (formula outcome): D_comp at session 4 is higher in the treatment group, adjusting for session 1 (ANCOVA)."
+    test: ancova
+    source: interview_eval/participant_primary.csv
+    final: final_D_comp
+    baseline: baseline_D_comp
+    group_col: condition
+    groups: [treatment, control]
+
+  - id: S2
+    primary: false
+    statement: "Secondary: the gain in human overall rating (first to final session) is larger in the treatment group (Mann-Whitney / Welch rule)."
     test: between
     source: interview_eval/participant_gains.csv
     value: gain_human_overall
@@ -47,22 +71,21 @@ hypotheses:
     groups: [treatment, control]
     alternative: greater
 
-  # ---------------------------------------------------------------- secondary (reported without Holm adjustment)
-  - id: H5
+  - id: S3
     primary: false
-    statement: "Per job description, NDCG@5 of RecruitBot's unweighted M is higher than NDCG@5 of TF-IDF cosine."
-    test: paired
-    source: matching_eval/per_jd_wide.csv
-    after: ndcg@5__mpnet_M
-    before: ndcg@5__tfidf
-    alternative: greater
-
-  - id: H6
-    primary: false
-    statement: "In the interview study, the gain in SCS for behavioral answers is larger in the treatment group than in the control group."
+    statement: "Secondary: the gain in SCS for behavioral answers is larger in the treatment group."
     test: between
     source: interview_eval/participant_gains.csv
     value: gain_SCS_behavioral
     group_col: condition
     groups: [treatment, control]
+    alternative: greater
+
+  - id: S4
+    primary: false
+    statement: "Secondary: per job description, NDCG@5 of RecruitBot's unweighted M is higher than NDCG@5 of TF-IDF cosine."
+    test: paired
+    source: matching_eval/per_jd_wide.csv
+    after: ndcg@5__mpnet_M
+    before: ndcg@5__tfidf
     alternative: greater
