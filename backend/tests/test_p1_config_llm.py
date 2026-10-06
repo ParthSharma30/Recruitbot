@@ -359,6 +359,44 @@ def test_ollama_bad_body_raises(monkeypatch):
         prov.complete("hi", 0.0)
 
 
+def _status_responses(codes):
+    """Synthetic httpx responses: one per call, with the given HTTP status codes (200 = a valid chat reply)."""
+    import httpx
+
+    req = httpx.Request("POST", "http://127.0.0.1:1/api/chat")
+    seq = [httpx.Response(c, json={"message": {"content": "ok"}} if c == 200 else {"error": "runner"}, request=req)
+           for c in codes]
+    calls = []
+
+    def fake_post(url, json, timeout):
+        calls.append(url)
+        return seq[len(calls) - 1]
+    return fake_post, calls
+
+
+@pytest.mark.parametrize("codes, ok, n_calls", [
+    ([500, 200], True, 2),   # Ollama runner crashed once (observed: exit status 0xc0000409): one retry succeeds
+    ([500, 503], False, 2),  # still failing after the single retry: structured failure, never a third call
+    ([404], False, 1),       # client errors are never retried
+    ([200], True, 1),
+])
+def test_ollama_retries_once_after_a_server_error(monkeypatch, codes, ok, n_calls):
+    import recruitbot.llm.ollama as mod
+
+    fake_post, calls = _status_responses(codes)
+    monkeypatch.setattr(mod.httpx, "post", fake_post)
+    monkeypatch.setattr(mod, "RETRY_WAIT_S", 0.0)
+    prov = OllamaProvider("http://127.0.0.1:1", "m:tag", 42, 8192, 5)
+    monkeypatch.setattr(prov, "model_digest", lambda: "sha256:deadbeef")
+    if ok:
+        out = prov.complete("hi", 0.0)
+        assert out.text == "ok" and out.metadata["server_error_retries"] == n_calls - 1
+    else:
+        with pytest.raises(LLMUnavailableError, match="HTTPStatusError"):
+            prov.complete("hi", 0.0)
+    assert len(calls) == n_calls
+
+
 def test_ollama_unreachable_raises():
     prov = OllamaProvider("http://127.0.0.1:9", "m", 42, 8192, 2)
     with pytest.raises(LLMUnavailableError):
