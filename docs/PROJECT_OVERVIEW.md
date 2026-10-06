@@ -268,7 +268,7 @@ package versions, model IDs incl. Ollama digest, hardware), and fails with exit 
 | `sensitivity.py` (15.7) | one parameter varied at a time (α, λ, β, τ, γ, δ, each SCS weight φ ±0.05): NDCG@5, Kendall τ vs default ranking, top-5 gap-list overlap, follow-up trigger rate, share "high readiness", D_str vs human structure ratings |
 | `sus.py` | System Usability Scale scores |
 | `stats.py` (15.8) | the pre-declared hypotheses: paired/between tests, **ANCOVA (HC3)** with partial η², standardized effect, slope-homogeneity and Shapiro–Wilk checks, pre-declared Mann–Whitney fallback, correlation tests, Holm correction; **refuses confirmatory analysis while hypotheses are draft** unless `--exploratory` (then every output is labelled "EXPLORATORY — hypotheses not frozen") |
-| `power_planning.py` (12.3) | a-priori sample sizes (α = 0.05/4 = 0.0125, power 0.80; reproduces the ethics table exactly: ANCOVA d=0.6 → 48/60, d=0.8 → 28/35; Mann–Whitney d=0.6 → 74/92; paired d_z=0.5 → 56/62, d_z=0.4 → 85/94; correlation r=0.3 → 120, r=0.4 → 66) |
+| `power_planning.py` (12.3, 13.1) | a-priori sample sizes (α = 0.05/2 = 0.025 for the 2 primary hypotheses, power 0.80; "to recruit" from the whole analysable number; reproduces exactly: ANCOVA d=0.6 → 41 per group analysable / 52 to recruit, d=0.8 → 24/30; Mann–Whitney d=0.6 → 63/79; paired d_z=0.5 → 47/53, d_z=0.4 → 72/80; correlation r=0.3 → 103, r=0.4 → 56 answers) |
 | `fairness_audit.py` (12.1) | counterfactual fairness: swaps exactly one attribute (name by gender×region, college tier, location, employment gap 0/6/24 months) on consenting resumes, re-scores M, A, κ, CRI, gap list and the interview stage (temperature 0, seed 42); mean/max change, readiness flips, rank changes, gap top-5 changes, Wilcoxon + Holm; dot plot with bootstrap CIs; optional subgroup report (n ≥ 10, descriptive only) |
 | `participant_flow.py` (12.2) | CONSORT counts per stage and arm, dropout reasons, CONSORT diagram |
 | `figures.py`, `make_paper_tables.py` | paper figures (PDF + PNG) and LaTeX tables, rendered only from results files |
@@ -276,12 +276,13 @@ package versions, model IDs incl. Ollama digest, hardware), and fails with exit 
 | `study_tools.py` | operator commands: `assign` (seeded balanced randomisation), `make-rating-packets`, `mark-reviewed`, `make-answer-packets`, `export-for-annotation`, `import-annotations` (Label Studio / doccano), `log-flow`, `export-session`, `withdraw` |
 | `redaction.py`, `withdrawal.py`, `common.py`, `manifest.py` | helpers |
 
-**Hypotheses** (`config/hypotheses.yaml`, **status: draft**, `n_primary: 4`):
-- H1: ATS score A higher after revision (resume study; endogenous).
-- H2: blinded recruiter ratings higher after revision.
-- H3 (primary interview outcome): human-rated overall score at session 4 higher in treatment, adjusted for session 1 (ANCOVA).
-- H4: D_comp correlates positively with the human overall rating.
-- S1–S4 (secondary): D_comp ANCOVA; gain in human rating; gain in behavioral SCS; NDCG@5 of M vs TF-IDF.
+**Hypotheses** (`config/hypotheses.yaml`, **status: draft**, `n_primary: 2` since Phase P13.1):
+- **Primary** (Holm over these two): **H2** blinded recruiter ratings higher after revision (resume study);
+  **H3** human-rated overall score at session 4 higher in treatment, adjusted for session 1 (ANCOVA, HC3).
+- **Secondary:** H1 ATS score A higher after revision — labelled **"endogenous by construction"**; H4 **validation
+  result** — Spearman correlation between D_comp and the human overall rating with its 95% bootstrap CI against the
+  target r ≥ 0.5, no significance test against zero; S1–S4: D_comp ANCOVA; gain in human rating; gain in behavioral
+  SCS; NDCG@5 of M vs TF-IDF.
 
 **Participants (ethics criteria, in `docs/EVALUATION_PROTOCOL.md`):** inclusion IN1–IN6 (age ≥ 18; final/penultimate
 -year UG/PG or graduate ≤ 5 years' experience; targeting SE/DS/BC roles; English resume PDF/DOCX; can type English;
@@ -368,8 +369,9 @@ endogenous; latency only with hardware; "local/offline by default", not "privacy
 
 ## 15. Open decisions for the authors (also in `PROGRESS.md`)
 
-1. Confirm or replace H4 as the 4th primary hypothesis, then freeze `config/hypotheses.yaml` (`status: frozen`,
-   `frozen_on`) **before** data collection.
+1. Review the P13.1 hypothesis set (primary H2 + H3; H1 endogenous; H4 validation vs r ≥ 0.5), then freeze
+   `config/hypotheses.yaml` (`status: frozen`, `frozen_on`) **before** data collection; make sure the ethics
+   application uses the same α (0.025) and the same recruitment rounding rule.
 2. Review `data/eval/fairness/variants.yaml` (names, gender/region assignment, college tiers, city sizes).
 3. κ is context-sensitive (a name change shifted κ for one synthetic resume via spaCy noun chunking): keep the spec
    definition or change it.

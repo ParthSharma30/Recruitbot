@@ -11,17 +11,17 @@ from eval import power_planning as P
 from eval import stats
 from eval.common import DataMissingError
 
-# Expected values from the ethics application (addendum 12.3), 4 primary hypotheses -> alpha = 0.0125.
-EXPECTED = [("ANCOVA", "d = 0.6", 48, 60), ("ANCOVA", "d = 0.8", 28, 35),
-            ("gain-score Mann-Whitney", "d = 0.6", 74, 92), ("paired Wilcoxon", "d_z = 0.5", 56, 62),
-            ("paired Wilcoxon", "d_z = 0.4", 85, 94)]
-EXPECTED_CORR = [("r = 0.3", 120), ("r = 0.4", 66)]
+# Expected values (Phase P13.1): 2 primary hypotheses (H2, H3) -> alpha = 0.05/2 = 0.025.
+EXPECTED = [("ANCOVA", "d = 0.6", 41, 52), ("ANCOVA", "d = 0.8", 24, 30),
+            ("gain-score Mann-Whitney", "d = 0.6", 63, 79), ("paired Wilcoxon", "d_z = 0.5", 47, 53),
+            ("paired Wilcoxon", "d_z = 0.4", 72, 80)]
+EXPECTED_CORR = [("r = 0.3", 103), ("r = 0.4", 56)]
 
 
 def test_power_table_reproduces_the_ethics_application():
     hyp = stats.load_hypotheses()
     alpha, n_primary = P.planning_alpha(hyp)
-    assert n_primary == 4 and alpha == pytest.approx(0.0125)
+    assert n_primary == 2 and alpha == pytest.approx(0.025)
     t = P.table(alpha)
     for scenario, effect, analysable, recruit in EXPECTED:
         row = t[(t["scenario"] == scenario) & (t["effect"] == effect)].iloc[0]
@@ -43,7 +43,7 @@ def test_power_planning_script_needs_no_data(tmp_path):
     t = pd.read_csv(out / "sample_sizes.csv", skiprows=1)
     assert len(t) == 11 and (out / "manifest.json").is_file()
     tex = (out / "sample_sizes.tex").read_text(encoding="utf-8")
-    assert tex.startswith("% generated from run_id=pp") and r"$\alpha$ = 0.05/4" in tex
+    assert tex.startswith("% generated from run_id=pp") and r"$\alpha$ = 0.05/2" in tex
 
 
 # ---------------------------------------------------------------- ANCOVA
@@ -126,3 +126,54 @@ def test_frozen_hypotheses_run_without_label(tmp_path):
     res = pd.read_csv(out / "hypotheses_results.csv", skiprows=1)
     assert "label" not in res.columns and res["test"].iloc[0] == "ancova_ols_hc3"
     assert not (out / "README.md").exists()
+
+
+# ---------------------------------------------------------------- Phase P13.1: hypothesis roles, validation estimate
+
+
+def test_only_h2_and_h3_are_primary():
+    hyp = stats.load_hypotheses()
+    by_id = {h["id"]: h for h in hyp["hypotheses"]}
+    assert hyp["status"] == "draft" and hyp["n_primary"] == 2
+    assert {h["id"] for h in hyp["hypotheses"] if h["primary"]} == {"H2", "H3"}
+    assert by_id["H3"]["test"] == "ancova" and by_id["H2"]["after"] == "rating_post"
+    assert by_id["H1"]["primary"] is False and by_id["H1"]["label"] == "endogenous by construction"
+    assert "endogenous by construction" in by_id["H1"]["statement"]
+    assert by_id["H4"]["primary"] is False and by_id["H4"]["test"] == "validation_correlation"
+    assert by_id["H4"]["target"] == 0.5
+
+
+def test_recruitment_rounds_whole_participants():
+    # 41 analysable / 0.8 = 51.25 -> 52 (dividing the unrounded 40.56 would give 51)
+    assert P._recruit(40.561484, 0.2) == 52 and P._recruit(24.0, 0.2) == 30 and P._recruit(71.7, 0.1) == 80
+
+
+def test_validation_correlation_has_ci_and_no_p_value():
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=120)
+    y = 0.8 * x + rng.normal(scale=0.5, size=120)
+    res = stats.validation_correlation(x, y, 0.5, 2000, 7)
+    assert np.isnan(res["p"]) and res["target"] == 0.5
+    assert res["ci95_lo"] < res["effect"] < res["ci95_hi"]
+    assert res["point_estimate_meets_target"] == (res["effect"] >= 0.5)
+    assert res["ci_lower_bound_meets_target"] == (res["ci95_lo"] >= 0.5)
+    again = stats.validation_correlation(x, y, 0.5, 2000, 7)  # seeded, reproducible
+    assert {k: v for k, v in res.items() if k != "p"} == {k: v for k, v in again.items() if k != "p"}
+    with pytest.raises(ValueError):
+        stats.validation_correlation([1, 2], [1, 2], 0.5, 10, 1)
+
+
+def test_validation_hypothesis_is_excluded_from_holm(tmp_path):
+    run_dir = tmp_path / "run"
+    (run_dir / "interview_eval").mkdir(parents=True)
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=40)
+    pd.DataFrame({"D_comp": x, "human_overall": x + rng.normal(size=40)}).to_csv(
+        run_dir / "interview_eval" / "formula_human_pairs.csv", index=False)
+    hyp = {"alpha": 0.05, "hypotheses": [
+        {"id": "H4", "primary": False, "label": "validation result", "statement": "s", "test": "validation_correlation",
+         "source": "interview_eval/formula_human_pairs.csv", "x": "D_comp", "y": "human_overall", "target": 0.5}]}
+    out = stats.evaluate_hypotheses(run_dir, hyp, 500, 1)
+    row = out.iloc[0]
+    assert row["status"] == "estimated (validation; no significance test)" and row["role_label"] == "validation result"
+    assert np.isnan(row["p"]) and np.isnan(row["p_holm"]) and not row["significant_holm"]

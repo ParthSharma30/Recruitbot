@@ -318,6 +318,10 @@ def test_full_harness_on_synthetic_data(tmp_path, cfg):
     hres = pd.read_csv(out / "hypotheses_results.csv", skiprows=1)
     assert set(hres["id"]) == {"H1", "H2", "H3", "H4", "S1", "S2", "S3", "S4"}
     assert hres.loc[hres["id"] == "H3", "test"].iloc[0] == "ancova_ols_hc3"
+    assert set(hres.loc[hres["primary"], "id"]) == {"H2", "H3"}  # Phase P13.1
+    h4 = hres[hres["id"] == "H4"].iloc[0]
+    assert h4["status"].startswith(("estimated (validation", "not run")) and pd.isna(h4["p_holm"])
+    assert hres.loc[hres["id"] == "H1", "role_label"].iloc[0] == "endogenous by construction"
     figures.main(data, res, run_id)
     out = make_paper_tables.main(data, res, run_id)
     assert {"matching", "ner", "resume_study", "hypotheses"} <= {p.stem for p in out.glob("*.tex")}

@@ -401,3 +401,29 @@ the user asked me to create the version tags (local only).
 6. **GPL evaluation dependencies:** `pingouin` (GPL-3.0) and `krippendorff` (GPL-3.0-or-later) are used only by `eval/`; confirm this is acceptable with the Apache-2.0 release or replace them.
 7. **Citation:** confirm the given/family split of "Aarthy S. L." and "S. P. Raja" in `CITATION.cff`; replace the placeholder repository URL; optionally archive on Zenodo for a DOI.
 8. **Consent text** is still a placeholder pending ethics approval (unchanged from P10).
+
+---
+
+# Phase P13 — Final changes (instructions given by the user in chat, 2026-10-06)
+
+Items 13.1 hypotheses, 13.2 keyword coverage without contact/PERSON, 13.3 delete vs withdraw, 13.4 GPL-free
+statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
+
+## P13.1 — Two primary hypotheses, power table at α = 0.025
+
+**Built**
+- `config/hypotheses.yaml` (still `status: draft`): primary = **H2** (recruiter ratings) and **H3** (ANCOVA on the human-rated overall score); `n_primary: 2`. H1 moved to secondary with `label: "endogenous by construction"` (also in its statement). H4 moved to secondary as a **validation result** (`test: validation_correlation`, `target: 0.5`).
+- `eval/stats.py`: `validation_correlation()` — Spearman ρ with a 95% percentile-bootstrap CI (seeded), target comparison flags, **no p-value**, so it is never in the Holm set; status "estimated (validation; no significance test)"; per-hypothesis labels in the column `role_label`.
+- `eval/make_paper_tables.py`: the hypotheses table shows the role (primary / secondary + label) and, for H4, the CI and the target.
+- `eval/power_planning.py`: α = 0.05/2 = 0.025 from the hypotheses file; "to recruit" now = ceil(analysable / (1 − dropout)).
+- Docs: EVALUATION_PROTOCOL §8 and §8c, PAPER_DEVIATIONS (B-Stats-1 annotated as superseded, new **B-Stats-2**), `docs/PROJECT_OVERVIEW.md` (moved from the repo root into `docs/` as the instructions name it; linked from the README).
+
+**Test results** — `test_p12_power_stats.py` **13 passed** (all 7 expected values: ANCOVA d=0.6 → 41/52, d=0.8 → 24/30; Mann–Whitney d=0.6 → 63/79; paired d_z=0.5 → 47/53, d_z=0.4 → 72/80; correlation r=0.3 → 103, r=0.4 → 56; only H2/H3 primary; H1 label; validation estimate has a CI and no p-value, is reproducible and excluded from Holm); `test_p9_eval.py` **23 passed** (end-to-end stats run: primary set {H2, H3}, H1 labelled, H4 not in Holm).
+
+**Finding (reported, not hidden).** With the previous recruitment rule (unrounded n ÷ (1 − dropout)) the table gives **51**, not the expected **52**, for ANCOVA d = 0.6 to recruit (40.56/0.8 = 50.70). 52 results from dividing the whole analysable number (41/0.8 = 51.25), and that rule reproduces all seven expected values, so it was adopted. Under it the superseded α = 0.0125 table would show 93 instead of 92 for Mann–Whitney d = 0.6 — the two ethics-table versions used different rounding conventions.
+
+**Open questions**
+- Confirm the recruitment rounding rule (whole analysable participants ÷ (1 − dropout)) and use the same rule and α = 0.025 in the ethics application.
+- H4's bootstrap resamples answers, not participants (answers are nested in participants); keep, or switch to a participant-level bootstrap?
+
+**Deviations introduced**: B-Stats-2.

@@ -249,6 +249,25 @@ def correlation_test(x, y, alternative: str = "two-sided") -> dict[str, Any]:
             "effect": float(res.statistic), "alternative": alternative}
 
 
+def validation_correlation(x, y, target: float, n_resamples: int, seed: int) -> dict[str, Any]:
+    """Phase P13.1 (H4): Spearman rho with a 95% percentile-bootstrap CI (resampling answer pairs), compared with a
+    stated target. Deliberately no p-value: this is a validation estimate, not a test against zero."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if x.size < 3:
+        raise ValueError("correlation needs n >= 3")
+    rho = float(st.spearmanr(x, y).statistic)
+    rng = np.random.default_rng(seed)
+    boots = []
+    for _ in range(n_resamples):
+        idx = rng.integers(0, x.size, x.size)
+        if np.ptp(x[idx]) > 0 and np.ptp(y[idx]) > 0:
+            boots.append(st.spearmanr(x[idx], y[idx]).statistic)
+    lo, hi = (float(v) for v in np.percentile(boots, [2.5, 97.5]))
+    return {"test": "spearman_with_bootstrap_ci", "n": int(x.size), "p": float("nan"), "effect_name": "spearman_rho",
+            "effect": rho, "ci95_lo": lo, "ci95_hi": hi, "target": target,
+            "point_estimate_meets_target": rho >= target, "ci_lower_bound_meets_target": lo >= target}
+
+
 # ---------------------------------------------------------------------------------------------- hypotheses
 
 
@@ -285,12 +304,18 @@ def evaluate_hypotheses(run_dir: Path, hyp: dict[str, Any], n_resamples: int, se
             elif h["test"] == "correlation":
                 sub = df[[h["x"], h["y"]]].dropna()
                 res = correlation_test(sub[h["x"]], sub[h["y"]], alt)
+            elif h["test"] == "validation_correlation":
+                sub = df[[h["x"], h["y"]]].dropna()
+                res = validation_correlation(sub[h["x"]], sub[h["y"]], float(h["target"]), n_resamples, seed)
             else:
                 raise KeyError(f"unknown test type {h['test']!r} in hypothesis {h['id']}")
             res["status"] = "tested"
         except ValueError as exc:  # too few observations: reported as not run, never estimated
             res = {"status": f"not run: {exc}", "p": float("nan")}
-        rows.append({"id": h["id"], "primary": bool(h.get("primary", False)), "statement": h["statement"], **res})
+        if h["test"] == "validation_correlation" and res.get("status") == "tested":
+            res["status"] = "estimated (validation; no significance test)"
+        rows.append({"id": h["id"], "primary": bool(h.get("primary", False)), "role_label": h.get("label", ""),
+                     "statement": h["statement"], **res})
     out = pd.DataFrame(rows)
     out["p_holm"] = float("nan")
     prim = out["primary"] & out["p"].notna()

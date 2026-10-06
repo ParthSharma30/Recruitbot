@@ -54,6 +54,7 @@ package versions, model identifiers (incl. the Ollama digest) and hardware. Proc
 
 ## Documentation
 
+- [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) — the whole project end to end, in one document
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, data flow, contracts
 - [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) — pinned versions, models, seeds, `make reproduce`
 - [docs/DATA_HANDLING.md](docs/DATA_HANDLING.md) — what is stored, where, for how long, what is transmitted

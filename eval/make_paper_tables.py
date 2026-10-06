@@ -64,12 +64,27 @@ def table_tests(run: Run, df: pd.DataFrame, key: str, caption: str, label: str) 
     return tabular(run, caption, label, ["Measure", "Test", "Mean diff.", "95\\% CI", "$p$", "Effect"], rows)
 
 
+def _role(r: dict) -> str:
+    label = r.get("role_label")
+    role = "primary" if r["primary"] else "secondary"
+    return f"{role} ({label})" if isinstance(label, str) and label else role
+
+
+def _effect(r: dict) -> str:
+    text = f"{fmt(r.get('effect_name'))}={fmt(r.get('effect'))}"
+    target = r.get("target")
+    if target is not None and not pd.isna(target):  # validation estimate (P13.1): 95% CI against the stated target
+        text += rf" [{fmt(r.get('ci95_lo'))}, {fmt(r.get('ci95_hi'))}], target $\geq$ {fmt(target)}"
+    return text
+
+
 def table_hypotheses(run: Run, df: pd.DataFrame) -> str:
-    rows = [[fmt(r["id"]), "yes" if r["primary"] else "no", fmt(r.get("test")), fmt(r.get("p")), fmt(r.get("p_holm")),
-             f"{fmt(r.get('effect_name'))}={fmt(r.get('effect'))}", fmt(r.get("mde_at_80pct_power"))]
+    rows = [[fmt(r["id"]), fmt(_role(r)), fmt(r.get("test")), fmt(r.get("p")), fmt(r.get("p_holm")), _effect(r),
+             fmt(r.get("mde_at_80pct_power"))]
             for r in df.to_dict("records")]
-    return tabular(run, "Pre-declared hypotheses (Holm--Bonferroni over primary hypotheses).", "tab:hypotheses",
-                   ["H", "Primary", "Test", "$p$", "$p_{Holm}$", "Effect", "MDE (80\\%)"], rows)
+    return tabular(run, "Pre-declared hypotheses (Holm--Bonferroni over the primary hypotheses only; H4 is a validation "
+                        "estimate with a 95\\% CI against its target, without a significance test).", "tab:hypotheses",
+                   ["H", "Role", "Test", "$p$", "$p_{Holm}$", "Effect", "MDE (80\\%)"], rows)
 
 
 def table_fairness(run: Run, df: pd.DataFrame) -> str:

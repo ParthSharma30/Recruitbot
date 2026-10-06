@@ -9,19 +9,11 @@ status: draft
 frozen_on: null
 alpha: 0.05
 # Number of primary hypotheses. power_planning.py uses alpha / n_primary as the planning alpha (Bonferroni).
-n_primary: 4
+# Phase P13.1: only H2 and H3 are primary.
+n_primary: 2
 
 hypotheses:
   # ---------------------------------------------------------------- primary (Holm–Bonferroni across these)
-  - id: H1
-    primary: true
-    statement: "In the resume study, the ATS score A is higher for revised resumes than for the original resumes (endogenous measure: the same rules produced the advice)."
-    test: paired
-    source: ats_eval/participant_scores.csv
-    after: A_post
-    before: A_pre
-    alternative: greater
-
   - id: H2
     primary: true
     statement: "In the resume study, blinded recruiter ratings (mean over raters) are higher for revised resumes than for the original resumes."
@@ -41,16 +33,27 @@ hypotheses:
     group_col: condition
     groups: [treatment, control]
 
+  # ---------------------------------------------------------------- secondary (reported without Holm adjustment)
+  - id: H1
+    primary: false
+    label: "endogenous by construction"
+    statement: "Secondary, endogenous by construction: in the resume study, the ATS score A is higher for revised resumes than for the original resumes. The same rules that produced the advice also measure the outcome, so this is not independent evidence; the recruiter ratings (H2) are."
+    test: paired
+    source: ats_eval/participant_scores.csv
+    after: A_post
+    before: A_pre
+    alternative: greater
+
   - id: H4
-    primary: true
-    statement: "Per answer, the formula composite score D_comp correlates positively with the blinded human overall rating."
-    test: correlation
+    primary: false
+    label: "validation result"
+    statement: "Secondary validation result: per answer, the correlation between the formula composite score D_comp and the blinded human overall rating, reported with its 95% CI against the stated target r >= 0.5. No significance test against zero."
+    test: validation_correlation
     source: interview_eval/formula_human_pairs.csv
     x: D_comp
     y: human_overall
-    alternative: greater
+    target: 0.5
 
-  # ---------------------------------------------------------------- secondary (reported without Holm adjustment)
   - id: S1
     primary: false
     statement: "Secondary (formula outcome): D_comp at session 4 is higher in the treatment group, adjusting for session 1 (ANCOVA)."

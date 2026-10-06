@@ -149,7 +149,15 @@ open questions); the paper must state the actual provenance before submission.
   otherwise a paired t-test with Cohen's d_z; always the bootstrap 95% CI of the mean difference (10,000
   resamples, seed 12345).
 - Between-group comparisons: the same rule with Mann–Whitney U or Welch's t; Hedges' g with its CI.
-- Holm–Bonferroni correction across the primary hypotheses; raw and adjusted p-values are both reported.
+- **Primary hypotheses (Phase P13.1): only H2** (blinded recruiter ratings higher after revision, resume study) **and
+  H3** (session-4 human-rated overall score higher in treatment, adjusted for session 1, ANCOVA). Holm–Bonferroni
+  correction across these two; raw and adjusted p-values are both reported.
+- **Secondary:** H1 (ATS score A higher after revision) is labelled **"endogenous by construction"** — the same rules
+  that produced the advice measure the outcome, so it is not independent evidence. H4 is a **validation result**:
+  the per-answer Spearman correlation between D_comp and the blinded human overall rating with its 95% percentile
+  bootstrap CI (10,000 resamples of answer pairs, seed 12345), compared with the stated target **r ≥ 0.5**; no
+  significance test against zero is run (no p-value). S1–S4 are secondary as before. Secondary results are reported
+  without multiplicity adjustment.
 - Sensitivity power analysis: the minimum detectable effect at 80% power for the achieved sample size.
 - SUS: odd items contribute (score − 1), even items (5 − score); the sum × 2.5; mean, SD, median and bootstrap CI.
 
@@ -174,11 +182,13 @@ session-4 score are excluded from the ANCOVA (never imputed) and counted in the 
 ### 8c. A-priori power planning
 
 `eval/power_planning.py` (no study data needed) reproduces the sample-size table of the ethics application: power
-0.80, two-sided, planning α = 0.05 / `n_primary` (= 0.0125 with 4 primary hypotheses), non-parametric inflation
-1/0.864, ANCOVA pre–post correlation 0.5 (n = n_t-test × (1 − ρ²)), dropout 20% for four visits and 10% for one
-visit, and the Fisher z approximation for the formula-vs-human correlation. With these inputs: ANCOVA d = 0.6 → 48
-per group analysable / 60 to recruit; d = 0.8 → 28 / 35; gain-score Mann–Whitney d = 0.6 → 74 / 92; paired d_z = 0.5
-→ 56 / 62; d_z = 0.4 → 85 / 94; correlation r = 0.3 → 120 answers, r = 0.4 → 66 answers.
+0.80, two-sided, planning α = 0.05 / `n_primary` (= 0.05 / 2 = **0.025** with the 2 primary hypotheses H2 and H3),
+non-parametric inflation 1/0.864, ANCOVA pre–post correlation 0.5 (n = n_t-test × (1 − ρ²)), dropout 20% for four
+visits and 10% for one visit, and the Fisher z approximation for the formula-vs-human correlation. "Analysable" is n
+rounded up; "to recruit" is the analysable (whole-participant) number divided by (1 − dropout), rounded up. With
+these inputs: ANCOVA d = 0.6 → **41** per group analysable / **52** to recruit; d = 0.8 → 24 / 30; gain-score
+Mann–Whitney d = 0.6 → 63 / 79; paired d_z = 0.5 → 47 / 53; d_z = 0.4 → 72 / 80; correlation r = 0.3 → 103 answers,
+r = 0.4 → 56 answers. (The earlier table with 4 primary hypotheses, α = 0.0125, is superseded.)
 
 ## 9. Figures and tables
 

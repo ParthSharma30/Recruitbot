@@ -10,7 +10,9 @@ Methods (statsmodels / scipy):
 - Gain-score Mann-Whitney: n per group = n(two-sample t, d) / 0.864
 - Paired Wilcoxon: n = n(one-sample t, d_z) / 0.864
 - Correlation: n = ((z_{1-alpha/2} + z_{power}) / atanh(r))^2 + 3   (Fisher z)
-"Analysable" is the unrounded n rounded up; "to recruit" is the unrounded n / (1 - dropout), rounded up.
+"Analysable" is the unrounded n rounded up; "to recruit" is the analysable (whole-participant) n / (1 - dropout),
+rounded up, so that the analysable number is still reached after the expected dropout (Phase P13.1; before P13 the
+unrounded n was divided, which gives 1 fewer for some rows — see docs/PAPER_DEVIATIONS.md, B-Stats-2).
 """
 
 from __future__ import annotations
@@ -42,6 +44,10 @@ def _ceil(x: float) -> int:
     return math.ceil(x - 1e-9)
 
 
+def _recruit(n: float, dropout: float) -> int:
+    return _ceil(_ceil(n) / (1 - dropout))
+
+
 def n_ttest_ind(d: float, alpha: float) -> float:
     return float(TTestIndPower().solve_power(effect_size=d, alpha=alpha, power=POWER, alternative="two-sided"))
 
@@ -70,17 +76,17 @@ def table(alpha: float, rho: float = RHO) -> pd.DataFrame:
         n = n_ttest_ind(d, alpha) * (1 - rho ** 2)
         rows.append({"study": "interview", "scenario": "ANCOVA", "effect": f"d = {d}", "unit": "per group",
                      "n_unrounded": n, "analysable": _ceil(n), "dropout": DROPOUT_FOUR_VISITS,
-                     "to_recruit": _ceil(n / (1 - DROPOUT_FOUR_VISITS))})
+                     "to_recruit": _recruit(n, DROPOUT_FOUR_VISITS)})
     for d in MWU_D:
         n = n_ttest_ind(d, alpha) / NONPARAMETRIC_ARE
         rows.append({"study": "interview", "scenario": "gain-score Mann-Whitney", "effect": f"d = {d}",
                      "unit": "per group", "n_unrounded": n, "analysable": _ceil(n), "dropout": DROPOUT_FOUR_VISITS,
-                     "to_recruit": _ceil(n / (1 - DROPOUT_FOUR_VISITS))})
+                     "to_recruit": _recruit(n, DROPOUT_FOUR_VISITS)})
     for dz in PAIRED_DZ:
         n = n_ttest_one(dz, alpha) / NONPARAMETRIC_ARE
         rows.append({"study": "resume", "scenario": "paired Wilcoxon", "effect": f"d_z = {dz}", "unit": "participants",
                      "n_unrounded": n, "analysable": _ceil(n), "dropout": DROPOUT_ONE_VISIT,
-                     "to_recruit": _ceil(n / (1 - DROPOUT_ONE_VISIT))})
+                     "to_recruit": _recruit(n, DROPOUT_ONE_VISIT)})
     for r in CORR_R:
         n = n_correlation(r, alpha)
         rows.append({"study": "interview", "scenario": "formula-vs-human correlation (Fisher z)", "effect": f"r = {r}",
