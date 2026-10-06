@@ -460,7 +460,7 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 
 **Built**
 - `eval/reliability.py`: ICC(A,1) and ICC(A,k) (Shrout & Fleiss two-way random effects, absolute agreement) with the McGraw & Wong (1996) case-2A 95% CI; Krippendorff's α (nominal, ordinal, interval, ratio) from the coincidence matrix. `eval/stats.icc()` (used by ats_eval, interview_eval, llm_reliability) and `matching_eval` now use it.
-- pingouin and krippendorff removed (`uv remove`; also from `check_env.py` and the manifest package list). `scripts/third_party_notices.py` gained an automatic copyleft scan of every installed Python distribution (165, incl. transitive) and every npm `package.json` (277); `THIRD_PARTY_NOTICES.md` regenerated: **no copyleft-only dependency**.
+- pingouin and krippendorff removed (`uv remove`; also from `check_env.py` and the manifest package list). `scripts/third_party_notices.py` gained an automatic copyleft scan of every Python distribution metadata file on disk (177: 165 installed incl. transitive + 12 vendored) and every npm `package.json` (277); `THIRD_PARTY_NOTICES.md` regenerated: **no strong-copyleft (GPL/AGPL) dependency**; one LGPL component reported by name (below).
 - Reference data recorded **before** removal: `backend/tests/fixtures/reliability/synthetic_reliability_reference.json` — the 17 ICC and 1 α inputs that the existing synthetic eval fixtures produce, plus seeded cases and the two published examples, each with the old library output.
 - Docs: REPRODUCIBILITY, PAPER_DEVIATIONS **B-Stats-3**, RELEASE_CHECKLIST, PROJECT_OVERVIEW.
 
@@ -469,6 +469,7 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 **Findings (reported, not hidden)**
 - The 1e-6 tolerance cannot be applied to the published tables themselves, which print 2 (Shrout & Fleiss) or 3 (Krippendorff) decimals; they are matched at their printed precision, and 1e-6 is met against exact computation and the old library outputs.
 - One existing fixture has every rating equal (0.55): the ICC is undefined (0/0). pingouin reported 0.9999999999999999 (floating-point noise); the new code reports NaN. `llm_reliability.py`'s "no variance" guard used `std() > 0`, which a float std of ~1e-17 passed; it now uses `nunique() > 1`.
+- The full copyleft run (`make test`) found **autocommand** 2.2.2 (LGPLv3) vendored inside setuptools, which the first scan (via `importlib.metadata.distributions()`) saw only when setuptools' vendor folder happened to be on the path. The scan now reads every metadata file on disk, so the result no longer depends on imports; autocommand is reported as weak copyleft (not GPL; RecruitBot does not import it — checked).
 - The copyleft scan found **pyphen** (via textstat, used by ATS criterion L4): GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-licence. Its LICENSE file states the choice, so it is used under MPL 1.1; the en_US hyphenation dictionary it loads is BSD-style. Recorded as a hand-verified licence choice.
 
 **Open question** — confirm that using pyphen under MPL 1.1 is acceptable for the Apache-2.0 release.

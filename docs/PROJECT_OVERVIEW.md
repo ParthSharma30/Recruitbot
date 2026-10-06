@@ -349,8 +349,9 @@ endogenous; latency only with hardware; "local/offline by default", not "privacy
 - **"Built with Meta Llama 3"** (exact wording required by the Meta Llama 3 Community License) in README, app footer,
   NOTICE and the paper acknowledgments text.
 - `THIRD_PARTY_NOTICES.md`: 7 models, 38 Python and 14 npm packages, each licence verified from its model card or
-  package metadata at the pinned version (none left "to verify"), plus a copyleft scan of all 165 installed Python
-  distributions and all npm packages: **no GPL dependency** (pyphen is used under its MPL 1.1 option); regenerated
+  package metadata at the pinned version (none left "to verify"), plus a copyleft scan of all 177 Python metadata files (165 installed
+  distributions + 12 vendored copies) and all npm packages: **no GPL/AGPL dependency** (pyphen is used under its MPL
+  1.1 option; one LGPLv3 component, autocommand, is vendored inside setuptools and not imported by RecruitBot); regenerated
   by `scripts/third_party_notices.py`.
 - `CITATION.cff`: version 1.2.0 (since Phase P13), authors in order, placeholder repository URL.
 

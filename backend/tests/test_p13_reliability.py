@@ -185,8 +185,16 @@ def test_no_gpl_dependency_remains():
     finally:
         sys.path.pop(0)
     scan = tpn.copyleft_scan()
-    assert scan["python"] == [] and scan["npm"] == [], scan
-    assert {n for n, _v, _t in scan["python_choice"]} <= set(tpn.VERIFIED_CHOICE)
+    assert scan["python"] == [] and scan["npm"] == [], scan  # no strong copyleft (GPL/AGPL) anywhere
+
+    def base(label: str) -> str:
+        return label.split(" (vendored")[0]
+
+    assert {base(n) for n, _v, _t in scan["python_choice"]} <= set(tpn.VERIFIED_CHOICE)
+    assert {base(n) for n, _v, _t in scan["python_weak"] + scan["npm_weak"]} <= set(tpn.VERIFIED_WEAK_COPYLEFT)
+    # the scan reads metadata files from disk, so vendored copies are found whether or not they are importable
+    assert "autocommand" not in sys.modules
+    assert any(base(n) == "autocommand" for n, _v, _t in scan["python_weak"])
     gpl_import = re.compile(r"^\s*(?:import|from)\s+(?:pingouin|krippendorff)\b", re.MULTILINE)
     for path in [*(ROOT / "eval").glob("*.py"), *(ROOT / "backend" / "recruitbot").rglob("*.py")]:
         assert not gpl_import.search(path.read_text(encoding="utf-8")), path.name

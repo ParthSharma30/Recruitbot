@@ -142,7 +142,18 @@ VERIFIED_CHOICE = {
               "(README_hyph_en_US.txt). Transitive dependency of textstat (ATS criterion L4).",
 }
 
+# Weak-copyleft (LGPL) components found by the scan and checked by hand. LGPL allows use from Apache-2.0 code; they are
+# reported by name, never hidden. Anything strong-copyleft (GPL/AGPL without a permissive choice) must not exist.
+VERIFIED_WEAK_COPYLEFT = {
+    "autocommand": "LGPLv3; a copy vendored inside setuptools (MIT; setuptools/_vendor), which spaCy, thinc and textstat "
+                   "require. Inside setuptools only two jaraco.text command-line helper scripts use it; RecruitBot does "
+                   "not import it (checked: not in sys.modules after loading the API, the eval harness, the spaCy "
+                   "pipeline and textstat).",
+}
+
 _COPYLEFT = re.compile(r"\b(?:A|L)?GPL|GNU (?:Lesser |Library |Affero )?General Public", re.IGNORECASE)
+_WEAK = re.compile(r"\bLGPL|GNU (?:Lesser|Library) General Public", re.IGNORECASE)
+_STRONG = re.compile(r"(?<![L])\bA?GPL|GNU (?:Affero )?General Public", re.IGNORECASE)
 _PERMISSIVE_CHOICE = re.compile(r"\b(?:MIT|BSD|Apache|ISC|MPL)\b", re.IGNORECASE)
 
 
@@ -152,25 +163,55 @@ def _licence_texts_py(md) -> list[str]:
     return [t for t in texts if t]
 
 
+def _site_package_dirs() -> list[Path]:
+    import site
+    import sysconfig
+
+    dirs = {Path(p) for p in site.getsitepackages()} | {Path(sysconfig.get_paths()["purelib"]),
+                                                        Path(sysconfig.get_paths()["platlib"])}
+    return sorted(d for d in dirs if d.is_dir())
+
+
+def metadata_files() -> list[Path]:
+    """Every distribution metadata file under the site-packages folders, each counted once."""
+    files = set()
+    for root in _site_package_dirs():
+        files |= {f.resolve() for f in root.rglob("*.dist-info/METADATA")}
+        files |= {f.resolve() for f in root.rglob("*.egg-info/PKG-INFO")}
+    return sorted(files)
+
+
 def copyleft_scan() -> dict[str, list[tuple[str, str, str]]]:
-    """Every installed Python distribution (direct and transitive) and every npm package in frontend/node_modules
-    whose licence metadata mentions GPL/LGPL/AGPL. 'choice' = offered under a permissive licence as well (e.g.
-    "MIT OR GPL-3.0"), so no copyleft obligation applies when the permissive option is used."""
-    found: dict[str, list[tuple[str, str, str]]] = {"python": [], "python_choice": [], "npm": [], "npm_choice": []}
-    seen = set()
-    for dist in metadata.distributions():
-        name = (dist.metadata.get("Name") or "").lower()
-        if not name or name in seen:
+    """Every Python distribution on disk in the environment's site-packages — direct, transitive **and vendored**
+    (every ``*.dist-info/METADATA`` and ``*.egg-info/PKG-INFO`` file, so the result does not depend on what happens to be
+    importable) — and every npm package in frontend/node_modules whose licence metadata mentions GPL/LGPL/AGPL.
+    Keys: ``python`` (strong copyleft, GPL/AGPL), ``python_weak`` (LGPL only), ``python_choice`` (offered under a
+    permissive licence as well), and the same for npm."""
+    from email.parser import Parser
+
+    found: dict[str, list[tuple[str, str, str]]] = {"python": [], "python_weak": [], "python_choice": [], "npm": [],
+                                                    "npm_weak": [], "npm_choice": []}
+    for f in metadata_files():
+        try:
+            md = Parser().parsestr(f.read_text(encoding="utf-8", errors="replace"), headersonly=True)
+        except OSError:
             continue
-        seen.add(name)
-        hits = [t for t in _licence_texts_py(dist.metadata) if _COPYLEFT.search(t)]
-        if hits:
-            if name in VERIFIED_CHOICE:
-                found["python_choice"].append((name, dist.version, VERIFIED_CHOICE[name]))
-                continue
-            texts = " | ".join(_licence_texts_py(dist.metadata))
-            choice = any(_PERMISSIVE_CHOICE.search(t) and " or " in t.lower() for t in hits)
-            found["python_choice" if choice else "python"].append((name, dist.version, texts))
+        name = (md.get("Name") or "").lower()
+        texts = _licence_texts_py(md)
+        hits = [t for t in texts if _COPYLEFT.search(t)]
+        if not name or not hits:
+            continue
+        where = f.parent.parent.name if f.parent.parent.name.startswith("_vendor") or "_vendor" in f.parts else ""
+        label = f"{name}{' (vendored: ' + '/'.join(f.parts[-4:-2]) + ')' if where else ''}"
+        version = md.get("Version") or "?"
+        if name in VERIFIED_CHOICE:
+            found["python_choice"].append((label, version, VERIFIED_CHOICE[name]))
+        elif any(_PERMISSIVE_CHOICE.search(t) and " or " in t.lower() for t in hits):
+            found["python_choice"].append((label, version, " | ".join(texts)))
+        elif all(_WEAK.search(t) and not _STRONG.search(t) for t in hits):
+            found["python_weak"].append((label, version, VERIFIED_WEAK_COPYLEFT.get(name, " | ".join(texts))))
+        else:
+            found["python"].append((label, version, " | ".join(texts)))
     nm = ROOT / "frontend" / "node_modules"
     for pj in sorted(nm.rglob("package.json")) if nm.is_dir() else []:
         try:
@@ -183,7 +224,9 @@ def copyleft_scan() -> dict[str, list[tuple[str, str, str]]]:
         lic = lic.get("type") if isinstance(lic, dict) else lic
         if isinstance(lic, str) and _COPYLEFT.search(lic):
             choice = bool(_PERMISSIVE_CHOICE.search(lic)) and " or " in lic.lower()
-            found["npm_choice" if choice else "npm"].append((data["name"], data["version"], lic))
+            weak = bool(_WEAK.search(lic)) and not _STRONG.search(lic)
+            key = "npm_choice" if choice else "npm_weak" if weak else "npm"
+            found[key].append((data["name"], data["version"], lic))
     for key in found:
         found[key] = sorted(set(found[key]))
     return found
@@ -211,12 +254,14 @@ def main() -> int:
         ver, lic, src = npm_license(pkg)
         rows_npm.append((pkg, ver, lic, src))
     scan = copyleft_scan()
-    n_py_dists = len({(d.metadata.get("Name") or "").lower() for d in metadata.distributions()} - {""})
+    n_py_dists = len(metadata_files())
     nm = ROOT / "frontend" / "node_modules"
     n_npm = sum(1 for _ in nm.rglob("package.json")) if nm.is_dir() else 0
     only = [f"{n} {v} ({t})" for key in ("python", "npm") for n, v, t in scan[key]]
     copyleft_only = "; ".join(only) if only else "**none**"
     choice_list = "\n".join(f"  - {n} {v}: {t}" for key in ("python_choice", "npm_choice") for n, v, t in scan[key]) \
+        or "  - none"
+    weak_list = "\n".join(f"  - {n} {v}: {t}" for key in ("python_weak", "npm_weak") for n, v, t in scan[key]) \
         or "  - none"
     for name, _ver, lic, src in rows_models + rows_py + rows_npm:
         if lic == "to verify":
@@ -253,12 +298,15 @@ Ollama under that licence. A copy of the licence text, as served by Ollama for t
 
 ## Copyleft check
 
-Automatic scan of **every** installed Python distribution (direct and transitive, {n_py_dists} packages) and every
-npm package under `frontend/node_modules` ({n_npm} package.json files) for GPL/LGPL/AGPL in the licence metadata.
-Since Phase P13.4 RecruitBot has no GPL dependency: the former evaluation dependencies pingouin (GPL-3.0) and
-krippendorff (GPL-3.0-or-later) were replaced by `eval/reliability.py`.
+Automatic scan of **every** Python distribution on disk in the environment — direct, transitive and vendored inside
+other packages ({n_py_dists} metadata files read from site-packages, independent of what is importable) — and every npm
+package under `frontend/node_modules` ({n_npm} package.json files) for GPL/LGPL/AGPL in the licence metadata. Since
+Phase P13.4 RecruitBot has no GPL dependency: the former evaluation dependencies pingouin (GPL-3.0) and krippendorff
+(GPL-3.0-or-later) were replaced by `eval/reliability.py`.
 
-- Copyleft-only packages: {copyleft_only}
+- Strong copyleft (GPL/AGPL) without a permissive option: {copyleft_only}
+- Weak copyleft (LGPL), reported by name:
+{weak_list}
 - Offered under a choice that includes a permissive licence (the permissive option applies):
 {choice_list}
 
@@ -268,7 +316,7 @@ krippendorff (GPL-3.0-or-later) were replaced by `eval/reliability.py`.
 """
     OUT.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {OUT} ({len(rows_models)} models, {len(rows_py)} Python, {len(rows_npm)} npm; {len(to_verify)} to verify; "
-          f"copyleft-only: {len(only)})")
+          f"strong copyleft: {len(only)}; weak copyleft: {len(scan['python_weak']) + len(scan['npm_weak'])})")
     for n, s in to_verify:
         print(f"  to verify: {n} — {s}")
     return 0
