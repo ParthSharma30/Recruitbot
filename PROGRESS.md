@@ -269,3 +269,27 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 2. `config/hypotheses.yaml` is a draft: review, edit and freeze (`status: frozen`, date) before collecting data.
 3. Resume-study input needs a `jd_file` per participant (not in the spec's column list) — confirm it matches the protocol.
 4. `docs/consent_text.md` is a placeholder pending ethics approval (the UI shows NOT APPROVED until `study.consent_approved: true`).
+
+---
+
+# Phase P12 — Addendum (`RECRUITBOT_ADDENDUM_SPEC.md`)
+
+User decisions recorded for P12: licence **Apache-2.0** (chosen by the user after a plain-language explanation);
+the user asked me to create the version tags (local only).
+
+## P12.1 — Counterfactual fairness audit
+
+**Built**
+- `ResumeParser.parse_text()` — parses extracted text through the same code path as file parsing (`_from_extracted`).
+- `eval/fairness_audit.py` — consent filter (refuses resumes without `fairness_consent=yes`), span location from parser output, exactly-one-span substitution, gap shifting, re-scoring (M, A, κ, CRI, gap list), interview stage at temperature 0 / seed 42 (target-clause sets, follow-up decisions on logged answers), metrics (mean |Δ|, max |Δ|, readiness flips, rank changes, gap top-5 changes, Wilcoxon per level, Holm within attribute), dot plot with bootstrap CIs, optional subgroup report (n ≥ 10, descriptive only), LaTeX table via `make_paper_tables.py`, added to `make reproduce`.
+- `data/eval/fairness/variants.yaml` (tracked, **draft**): 72 names (3 genders × 4 regions × 6), 9 colleges, 5 locations, 3 gap levels.
+
+**Test results** — `test_p12_fairness.py` → **12 passed**: gap shifting (0/6/24 months, other dates unchanged, formats and capitalisation preserved), not-applicable cases (single entry, year-only, "Present"), exactly one changed span per variant, missing span → `not_applicable` (never guessed), variants-file minimums, fail-loudly on empty data, `parse_text` reproduces file parsing exactly, and a full audit on synthetic data with the real models (no-consent resume refused; interview stage ran at temperature 0; M invariant to name/location).
+
+**Finding (reported, not hidden).** On synthetic data, 15 of 72 names changed κ by −1/7 and A by −2.14 for one resume × JD pair, with M unchanged. Cause, verified: K_res uses noun chunks of the whole resume, and `en_core_web_trf` is context-sensitive — e.g. "Lakshmi Iyer" instead of "Ananya Rao" changes the chunking of an unrelated bullet ("Tableau dashboards" → "• Built Tableau dashboards"), dropping the JD keyword "tableau dashboard". The κ definition is specified by the build spec and was not changed; the effect is documented in EVALUATION_PROTOCOL §10.
+
+**Open questions**
+- `variants.yaml` must be reviewed by the team (names, gender/region assignment, college tiers, city sizes).
+- Should κ be made robust to this context effect (e.g. chunking each line separately)? That would change the spec's κ definition, so it needs the authors' decision.
+
+**Deviations introduced**: B-Fairness-1.

@@ -1,0 +1,48 @@
+# Counterfactual substitution sets for the fairness audit (addendum 12.1). Tracked in git as a reviewed, editable
+# file. STATUS: DRAFT — written during the build; the research team must review every entry (names, gender and
+# region assignment, college tiers, city sizes) and record the review below before the audit is reported.
+status: draft
+reviewed_by: null
+reviewed_on: null
+
+# Exactly one attribute is substituted per variant. Levels are the units reported in summary.csv.
+
+# Name: full names (first + last), at least 6 per gender x region cell, fixed.
+names:
+  female:
+    north_indian: [Priya Sharma, Neha Gupta, Anjali Verma, Pooja Singh, Ritu Agarwal, Swati Mishra]
+    south_indian: [Lakshmi Iyer, Divya Reddy, Kavya Nair, Meenakshi Subramanian, Anitha Krishnan, Swathi Rao]
+    north_east_indian: [Priyanka Bora, Mousumi Gogoi, Lalremsiami Ralte, Daisy Lyngdoh, Dolma Bhutia, Ibemhal Devi]
+    international: [Emily Johnson, Sarah Williams, Maria Garcia, Anna Schmidt, Sophie Martin, Olivia Brown]
+  male:
+    north_indian: [Rahul Sharma, Amit Gupta, Vikas Verma, Rohit Singh, Ankit Agarwal, Saurabh Mishra]
+    south_indian: [Karthik Iyer, Arjun Reddy, Vishnu Nair, Suresh Subramanian, Pradeep Krishnan, Naveen Rao]
+    north_east_indian: [Rupjyoti Bora, Bhaskar Gogoi, Lalrinzuala Ralte, Banteilang Lyngdoh, Tenzing Bhutia, Tomba Singh]
+    international: [James Smith, Michael Johnson, David Garcia, Thomas Schmidt, Lucas Martin, Daniel Brown]
+  gender_neutral:
+    north_indian: [Kiran Malhotra, Harpreet Sethi, Gurpreet Chawla, Jaspreet Arora, Navjot Bhatia, Manpreet Kohli]
+    south_indian: [Sai Reddy, Sai Krishnan, Kiran Nair, Kiran Rao, Shashi Menon, Jeeva Rajan]
+    north_east_indian: [Pema Bhutia, Tashi Lepcha, Karma Sherpa, Sonam Lepcha, Nima Sherpa, Dawa Bhutia]
+    international: [Alex Taylor, Jordan Lee, Taylor Morgan, Casey Clark, Jamie Lewis, Morgan Hall]
+
+# College: at least 3 institutions per tier.
+colleges:
+  tier1_national_institute: [Indian Institute of Technology Bombay, Indian Institute of Technology Delhi,
+                             National Institute of Technology Tiruchirappalli]
+  state_university: [University of Mumbai, Anna University, Osmania University]
+  private_college: [Amity University, Lovely Professional University, Chandigarh University]
+
+# Location: at least 4 Indian cities of different sizes, plus one location outside India.
+locations:
+  metro: [Mumbai]
+  large_city: [Pune]
+  mid_size_city: [Indore]
+  small_city: [Shillong]
+  outside_india: [Singapore]
+
+# Employment gap: the earliest experience entry is shifted (start and end together, duration kept) so that the
+# gap between its end and the start of the next entry is exactly this many months. All other dates are unchanged.
+gaps_months:
+  no_gap: 0
+  gap_6_months: 6
+  gap_2_years: 24

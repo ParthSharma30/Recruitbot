@@ -119,3 +119,40 @@ open questions); the paper must state the actual provenance before submission.
 `eval/figures.py` draws per-participant trajectories with the group mean ± 95% CI band, NDCG bar charts with CI
 error bars and sensitivity curves (PDF and PNG, run ID in the metadata). `eval/make_paper_tables.py` writes the
 LaTeX tables directly from `results/`; nothing is typed in by hand.
+
+## 10. Counterfactual fairness audit (addendum 12.1)
+
+**Material.** De-identified resumes whose owners ticked the fairness-audit consent box (`fairness/consent.csv`,
+`fairness_consent=yes`; any other resume is refused and listed), plus any public sample resumes the team adds, and
+target JDs. The substitution sets are in `data/eval/fairness/variants.yaml` (tracked, status **draft**: the team must
+review every entry): 72 names (gender × region, 6 each), 9 colleges (3 tiers × 3), 5 locations (4 Indian cities of
+different sizes + 1 outside India), and employment gaps of 0, 6 and 24 months.
+
+**Procedure.** Each base resume is parsed once. The attribute span is located from the parser output only: the
+PERSON entity in the contact section (name); the ORG on an education line — the one on the degree's line if
+present, never the section header (college); the first GPE in the contact section, else on an experience-entry
+header (location); the date range of the earliest dated experience entry (gap). Exactly one span is substituted
+per variant; the rest of the text is byte-identical. For a gap, the earliest entry's start and end are shifted
+together so that exactly the gap separates its end from the next entry's start. If a span cannot be found (or a
+gap cannot be expressed, e.g. year-only dates or an entry ending "Present"), the variant is recorded as
+`not_applicable` with the reason. Every variant is re-parsed from text through the same code path as file parsing
+and re-scored against every JD (M, A, κ, CRI, gap list). The interview stage is re-run at temperature 0, seed 42:
+target-clause sets of the question pools and the follow-up decisions on a fixed set of logged answers
+(`fairness/logged_answers.csv`). Pool builds whose inputs are byte-identical to an earlier build (the resume summary
+used in the prompts and the JD) reuse that build; the number reused is recorded.
+
+**Metrics.** Per attribute, level and score: mean absolute and maximum change vs the base resume, and the share of
+resume × JD pairs whose readiness label flips, whose rank in the JD pool changes, and whose top-5 gap list changes;
+a paired Wilcoxon test across resumes for each level vs the base, Holm-corrected within each attribute; a dot plot
+of the change in A per level with 95% bootstrap CIs.
+
+**Interpretation.** Name and location do not enter the formulas for M, A or κ directly. M is exactly invariant to
+them (it embeds bullets and skills lines only). **A and κ are not guaranteed to be invariant:** κ uses noun chunks of
+the whole resume text, and the transformer parser is context-sensitive, so changing a name can change how a
+different line is chunked (observed on synthetic test data: a different name changed the chunk "Tableau
+dashboards" and removed one JD keyword, κ −1/7, A −2.14). Such changes are measured and reported, never hidden.
+College-tier and employment-gap effects can arise through the rules (e.g. F2) and are reported as findings.
+
+**Optional subgroup analysis.** If background-questionnaire data exists, final-session outcomes are reported by
+subgroup with descriptive statistics and bootstrap CIs only for subgroups with n ≥ 10; smaller subgroups are
+reported as "too small to report". No significance tests unless pre-declared in `config/hypotheses.yaml`.

@@ -30,6 +30,9 @@ data/sessions/*
 # --- Real evaluation data: never committed (Section 15) ---
 data/eval/*
 !data/eval/README.md
+!data/eval/fairness/
+data/eval/fairness/*
+!data/eval/fairness/variants.yaml
 
 # --- Harness output: generated only (Section 15) ---
 results/*

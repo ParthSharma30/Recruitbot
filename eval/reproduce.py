@@ -10,6 +10,7 @@ from pathlib import Path
 from . import (
     ablations,
     ats_eval,
+    fairness_audit,
     figures,
     interview_eval,
     llm_reliability,
@@ -25,7 +26,8 @@ from .manifest import new_run_id
 
 PIPELINE = [("ner_eval", ner_eval.main), ("matching_eval", matching_eval.main), ("ats_eval", ats_eval.main),
             ("interview_eval", interview_eval.main), ("llm_reliability", llm_reliability.main),
-            ("ablations", ablations.main), ("sensitivity", sensitivity.main), ("sus", sus.main),
+            ("ablations", ablations.main), ("sensitivity", sensitivity.main),
+            ("fairness_audit", fairness_audit.main), ("sus", sus.main),
             ("stats", stats.main), ("figures", figures.main), ("make_paper_tables", make_paper_tables.main)]
 
 

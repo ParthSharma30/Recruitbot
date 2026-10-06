@@ -179,6 +179,50 @@ def build_sus(root: Path) -> None:
     pd.DataFrame(rows).to_csv(root / "sus" / "responses.csv", index=False)
 
 
+FAIRNESS_RESUME_LINES = [
+    ("plain", "Ananya Rao"),
+    ("plain", "ananya.rao@example.com | Pune, India"),
+    ("plain", "SUMMARY"),
+    ("plain", "Data analyst with 3 years of experience in reporting."),
+    ("plain", "EXPERIENCE"),
+    ("plain", "Data Analyst | Infosys | Jan 2021 - Present"),
+    ("bullet", "Built Tableau dashboards used by 120 managers."),
+    ("bullet", "Reduced reporting time by 30% with Python automation."),
+    ("plain", "Junior Analyst | Wipro | Jun 2019 - Nov 2020"),
+    ("bullet", "Cleaned SQL tables holding 2 million records."),
+    ("plain", "EDUCATION"),
+    ("plain", "B.Tech, University of Pune, 2015 - 2019"),
+    ("plain", "SKILLS"),
+    ("plain", "Python, SQL, Tableau, Excel"),
+]
+
+
+def write_docx_resume(path: Path, rows) -> None:
+    import docx
+
+    d = docx.Document()
+    for kind, text in rows:
+        d.add_paragraph(text, style="List Bullet" if kind == "bullet" else None)
+    d.save(str(path))
+
+
+def build_fairness(root: Path) -> None:
+    base = root / "fairness"
+    (base / "resumes").mkdir(parents=True)
+    (base / "jds").mkdir(parents=True)
+    write_docx_resume(base / "resumes" / "synthetic_fa1.docx", FAIRNESS_RESUME_LINES)
+    shutil.copy(FIXTURES / "synthetic_resume_01.pdf", base / "resumes" / "synthetic_fa2.pdf")
+    write_docx_resume(base / "resumes" / "synthetic_fa3_noconsent.docx", FAIRNESS_RESUME_LINES)
+    pd.DataFrame({"res_id": ["synthetic_fa1", "synthetic_fa2", "synthetic_fa3_noconsent"],
+                  "fairness_consent": ["yes", "yes", "no"]}).to_csv(base / "consent.csv", index=False)
+    (base / "jds" / "synthetic_jd1.txt").write_text(JD1, encoding="utf-8")
+    (base / "jds" / "synthetic_jd2.txt").write_text(JD2, encoding="utf-8")
+    shutil.copy(FIXTURES.parents[2] / "data" / "eval" / "fairness" / "variants.yaml", base / "variants.yaml")
+    pd.DataFrame({"answer_id": ["synthetic_a1", "synthetic_a2"],
+                  "answer": ["I built Kafka pipelines in Python for 2 million records.",
+                             "I enjoy cooking pasta on weekends."]}).to_csv(base / "logged_answers.csv", index=False)
+
+
 def build_all(root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     build_ner(root)

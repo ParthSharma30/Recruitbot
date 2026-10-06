@@ -72,6 +72,19 @@ def table_hypotheses(run: Run, df: pd.DataFrame) -> str:
                    ["H", "Primary", "Test", "$p$", "$p_{Holm}$", "Effect", "MDE (80\\%)"], rows)
 
 
+def table_fairness(run: Run, df: pd.DataFrame) -> str:
+    rows = []
+    for r in df.to_dict("records"):
+        rows.append([fmt(r["attribute"]), fmt(r["level"]), fmt(r["score"]), str(r.get("n_pairs", "--")),
+                     fmt(r.get("mean_abs_change")), fmt(r.get("max_abs_change")),
+                     fmt(r.get("share_readiness_flip")), fmt(r.get("share_rank_change")),
+                     fmt(r.get("p_holm_within_attribute")) if r.get("status") == "tested" else fmt(r.get("status"))])
+    return tabular(run, "Counterfactual fairness audit: change vs the base resume per attribute level "
+                   "(Holm-corrected Wilcoxon within each attribute).", "tab:fairness",
+                   ["Attribute", "Level", "Score", "Pairs", r"Mean |$\Delta$|", r"Max |$\Delta$|", "Label flip",
+                    "Rank change", "$p_{Holm}$ / status"], rows)
+
+
 def table_simple(run: Run, df: pd.DataFrame, caption: str, label: str, cols: list[str]) -> str:
     rows = [[fmt(r.get(c)) for c in cols] for r in df.to_dict("records")]
     return tabular(run, caption, label, [fmt(c) for c in cols], rows)
@@ -115,6 +128,8 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
                                              "configuration; never pooled).", "tab:reliability",
                                              ["model_config", "n_answers", "mean_sd_scs", "span_agreement_all_components",
                                               "icc2_1_scs_across_runs"]))
+    if (t := load("fairness_audit/summary.csv")) is not None:
+        emit("fairness", table_fairness(run, t))
     if (t := load("sus/sus_summary.csv")) is not None:
         emit("sus", table_simple(run, t, "System Usability Scale.", "tab:sus", ["group", "n", "mean", "sd", "median"]))
     if (t := load("stats/hypotheses_results.csv")) is not None:

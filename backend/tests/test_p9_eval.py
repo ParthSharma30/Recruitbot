@@ -159,8 +159,8 @@ def test_downstream_scripts_fail_loudly_without_inputs(module, tmp_path):
 
 
 def test_make_reproduce_fails_loudly_on_the_real_empty_data_eval(tmp_path):
-    real = [p.name for p in DEFAULT_DATA_DIR.iterdir() if not p.name.startswith(".")]
-    if real != ["README.md"]:
+    real = sorted(str(p.relative_to(DEFAULT_DATA_DIR).as_posix()) for p in DEFAULT_DATA_DIR.rglob("*") if p.is_file())
+    if real != ["README.md", "fairness/variants.yaml"]:
         pytest.skip("data/eval contains real data on this machine")
     with pytest.raises(DataMissingError) as info:
         reproduce.run_all(DEFAULT_DATA_DIR, tmp_path / "results", run_id="r-empty")

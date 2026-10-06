@@ -54,6 +54,13 @@ session folder *does* contain the prompts; it is part of the session data and is
 - Cloud evaluation of study answers (reliability study) runs only with an explicit `--allow-cloud-eval` flag and
   should be used only if the study's approval permits sending de-identified answers to OpenAI.
 
+## Fairness audit data (addendum 12.1)
+
+The counterfactual fairness audit uses only de-identified resumes whose owners ticked the fairness-audit consent
+box (`data/eval/fairness/consent.csv`), plus public sample resumes added by the team. Resumes without
+`fairness_consent=yes` are refused and listed in `refused_no_consent.csv` (IDs only). The substitution lists
+(`variants.yaml`) contain synthetic attribute values, not participant data.
+
 ## Wording
 
 Describe the system as "local/offline by default". Do not describe it as privacy-preserving or as providing any

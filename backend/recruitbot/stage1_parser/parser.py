@@ -12,7 +12,7 @@ from ..nlp import get_nlp
 from ..schemas import Contact, ParsedResume
 from ..text_utils import EMAIL_RE, LINK_RE, count_words, find_phones
 from .entities import extract_entities, line_starts
-from .extract import extract
+from .extract import Extracted, extract
 from .headers import HeaderDetector, HeaderDictionary
 from .normalize import normalize_lines
 from .structure import build_structure
@@ -40,8 +40,24 @@ class ResumeParser:
         self.gazetteer = frozenset(load_lines(str(cfg.path(pc.company_gazetteer))))
 
     def parse(self, data: bytes, filename: str) -> ParsedResume:
+        """Parse an uploaded PDF/DOCX file."""
+        return self._from_extracted(extract(data, filename, self.cfg.parser), hashlib.sha256(data).hexdigest())
+
+    def parse_text(self, text: str, like: ParsedResume | None = None, file_type: str = "pdf",
+                   page_count: int = 1) -> ParsedResume:
+        """Parse already-extracted text through the same code path as ``parse`` (used by the fairness audit,
+        addendum 12.1). File-level facts that text cannot carry (file type, page count, fonts) are taken from
+        ``like`` — the resume the text came from — so only the text differs between a base resume and its
+        counterfactual variant."""
+        lines = text.split("\n")
+        if like is not None:
+            ex = Extracted(like.file_type, lines, like.page_count, like.page_count_estimated, list(like.fonts), [])
+        else:
+            ex = Extracted(file_type, lines, page_count, False, [], [])
+        return self._from_extracted(ex, hashlib.sha256(text.encode("utf-8")).hexdigest())
+
+    def _from_extracted(self, ex: Extracted, doc_id: str) -> ParsedResume:
         pc = self.cfg.parser
-        ex = extract(data, filename, pc)
         lines = normalize_lines(ex.lines, is_header=lambda line: self.detector.match(line) is not None)
         text = "\n".join(lines)
         char_count = sum(1 for ch in text if not ch.isspace())
@@ -72,7 +88,7 @@ class ResumeParser:
             warnings.append("no contact details (email or phone) detected")
 
         return ParsedResume(
-            doc_id=hashlib.sha256(data).hexdigest(),
+            doc_id=doc_id,
             file_type=ex.file_type,  # type: ignore[arg-type]
             page_count=ex.page_count,
             page_count_estimated=ex.page_count_estimated,
