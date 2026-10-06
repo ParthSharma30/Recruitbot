@@ -223,11 +223,14 @@ a paired Wilcoxon test across resumes for each level vs the base, Holm-corrected
 of the change in A per level with 95% bootstrap CIs.
 
 **Interpretation.** Name and location do not enter the formulas for M, A or κ directly. M is exactly invariant to
-them (it embeds bullets and skills lines only). **A and κ are not guaranteed to be invariant:** κ uses noun chunks of
-the whole resume text, and the transformer parser is context-sensitive, so changing a name can change how a
-different line is chunked (observed on synthetic test data: a different name changed the chunk "Tableau
-dashboards" and removed one JD keyword, κ −1/7, A −2.14). Such changes are measured and reported, never hidden.
-College-tier and employment-gap effects can arise through the rules (e.g. F2) and are reported as findings.
+them (it embeds bullets and skills lines only). Before Phase P13.2, κ and A were **not** invariant to the name: κ
+used noun chunks of the whole resume text, and the context-sensitive transformer parser chunked a different line
+differently when the name changed (observed on synthetic data: κ −1/7, A −2.14). Since P13.2, K_res is built
+without the contact section, without the candidate's name tokens anywhere, without e-mail/phone/links and without
+other PERSON names (found by NER on the already name-free text), so the name can no longer change κ, K1–K4 or A;
+a test checks all 72 names, with and without the name repeated in the summary. Location in the contact section no
+longer enters κ either; a location elsewhere (e.g. an experience header) still can. College-tier and
+employment-gap effects can arise through the rules (e.g. F2) and are reported as findings.
 
 **Optional subgroup analysis.** If background-questionnaire data exists, final-session outcomes are reported by
 subgroup with descriptive statistics and bootstrap CIs only for subgroups with n ≥ 10; smaller subgroups are

@@ -427,3 +427,17 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 - H4's bootstrap resamples answers, not participants (answers are nested in participants); keep, or switch to a participant-level bootstrap?
 
 **Deviations introduced**: B-Stats-2.
+
+## P13.2 — Keyword coverage without the contact section and without names
+
+**Built**
+- `stage3_ats/keywords.py`: `keyword_source_text()` — K_res (κ, K1–K4) is built from the resume (1) without the contact section, (2) without the candidate's name tokens anywhere and without e-mail/links/phones (exact string operations), (3) without PERSON entity text found by spaCy on that already name-free text (other people's names), keeping section-header lines. `candidate_name_tokens()` takes the contact-section PERSON entities, or the first contact line when it looks like a name. K3's resume titles also drop the name tokens.
+- Docs: EVALUATION_PROTOCOL §10 (interpretation updated), PAPER_DEVIATIONS **B-ATS-6** (B-Fairness-1 finding marked resolved), PROJECT_OVERVIEW.
+
+**Test results** — `test_p13_keywords.py` **5 passed**: unit tests for the masking order and the name fallback; with the real models, **all 72 names** of `variants.yaml` give exactly the same κ, K1–K4, A and K_res as the base name, both with the name only in the contact section and with the name repeated in the summary and the e-mail. `test_p12_fairness.py` now asserts **zero** name effect on κ and A across all 72 names (previously a reported finding). `test_p4_ats.py` and the fairness tests: 63 passed; API/eval/export/feedback tests: 70 passed.
+
+**Found while testing (and fixed before commit)** — the first version removed the PERSON spans that the parser had found on the original text. With the name repeated in the summary, "Pooja Singh" still changed K_res: spaCy tagged the header "SUMMARY" as PERSON right before "Pooja Singh" but not before "Ananya Rao". Fix: remove the candidate's name by exact string matching first, and run the NER for other PERSON names only on the name-free text. A made-up name that the NER did not tag in the contact section exposed a second gap, fixed with the first-line fallback.
+
+**Open question** — contact-section words (e.g. the city) no longer count as resume keywords; confirm this is acceptable.
+
+**Deviations introduced**: B-ATS-6.

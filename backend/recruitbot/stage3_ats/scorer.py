@@ -13,7 +13,13 @@ from ..stage2_matcher.formulas import cri, readiness_label
 from ..text_utils import collapse_ws, count_words, nfkc
 from .advice import request_advice
 from .criteria import CRITERIA, ATSInputs, BulletFeatures
-from .keywords import doc_token_sequences, keyword_set
+from .keywords import (
+    candidate_name_tokens,
+    doc_token_sequences,
+    keyword_set,
+    keyword_source_text,
+    remove_name_tokens,
+)
 from .metrics_regex import find_metrics
 
 BULLET_SECTIONS = ("experience", "projects")
@@ -89,7 +95,7 @@ class ATSScorer:
         lo_hi = tuple(self.cfg.ats.noun_chunk_token_range)
         jd_doc = self.nlp(nfkc(jd_text))
         clause_docs = list(self.nlp.pipe([c.text for c in clauses]))
-        res_doc = self.nlp(parsed.text)
+        res_doc = self.nlp(keyword_source_text(parsed, self.nlp))  # Phase P13.2: no contact section, names or contact details
         k_jd = keyword_set([jd_doc], clause_docs, self.generic, lo_hi)
         k_res = keyword_set([res_doc], [res_doc], self.generic, lo_hi)
         return k_jd, k_res
@@ -108,6 +114,8 @@ class ATSScorer:
             first_line = next((ln.strip() for ln in summary.text.split("\n") if ln.strip()), None)
             if first_line:
                 resume_titles.append(first_line)
+        names = candidate_name_tokens(parsed)  # Phase P13.2: the candidate's name never counts for K3 either
+        resume_titles = [t for t in (remove_name_tokens(t, names) for t in resume_titles) if t]
         return ATSInputs(parsed=parsed, bullets=self.bullet_features(bullets), job_title=title,
                          resume_titles=resume_titles, K_JD=k_jd, K_res=k_res, synonyms=self.synonyms,
                          action_verbs=self.action_verbs, impact_verbs=self.impact_verbs)

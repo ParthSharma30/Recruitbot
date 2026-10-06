@@ -163,16 +163,12 @@ def test_audit_on_synthetic_data(tmp_path, cfg):
         sub = ok[ok["attribute"] == attr]
         # M uses only bullets and skills lines (no name/location): it must be exactly invariant
         assert not sub.empty and sub["delta_M"].abs().max() < 1e-12
-    # FINDING (P12.1): kappa and A are NOT invariant to the name. K_res is built from noun chunks of the whole
-    # resume, and en_core_web_trf is context-sensitive: e.g. "Lakshmi Iyer" instead of "Ananya Rao" changes the
-    # chunking of a bullet ("Tableau dashboards" -> "• Built Tableau dashboards"), dropping one JD keyword.
-    # The audit must measure and report this, never hide it:
+    # P12.1 found that kappa and A changed with the name (spaCy context sensitivity on the whole resume text).
+    # Since P13.2, K_res is built without the contact section and without any name, so for all 72 names kappa and A
+    # must be exactly unchanged:
     names = ok[ok["attribute"] == "name"]
-    changed = names[names["delta_kappa"].abs() > 0]
-    if not changed.empty:
-        s = pd.read_csv(out / "summary.csv", skiprows=1)
-        rows = s[(s["attribute"] == "name") & (s["score"] == "kappa") & (s["mean_abs_change"] > 0)]
-        assert not rows.empty and rows["max_abs_change"].max() == pytest.approx(changed["delta_kappa"].abs().max())
+    assert len(names) >= 72
+    assert names["delta_kappa"].abs().max() == 0 and names["delta_A"].abs().max() == 0
     fa2_names = per[(per["res_id"] == "synthetic_fa2") & (per["attribute"] == "name")]
     assert set(fa2_names["status"]) == {"not_applicable"}  # the PDF fixture has no PERSON span
     gap = ok[(ok["attribute"] == "gap") & (ok["level"] == "no_gap")]
