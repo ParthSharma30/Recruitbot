@@ -1,0 +1,11 @@
+RecruitBot
+Copyright 2026 Parth Sharma, Aarthy S. L., S. P. Raja
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Built with Meta Llama 3.
+Meta Llama 3 is licensed under the Meta Llama 3 Community License, Copyright © Meta Platforms, Inc. All Rights
+Reserved. The Llama 3 weights are not part of this repository; they are obtained through Ollama under that licence
+(a copy of the licence text is in licenses/META_LLAMA_3_COMMUNITY_LICENSE.txt).
+
+Third-party models and packages keep their own licences; see THIRD_PARTY_NOTICES.md.

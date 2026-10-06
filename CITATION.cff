@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "RecruitBot: a five-stage NLP pipeline for resume evaluation and adaptive mock interviews"
+type: software
+authors:
+  - given-names: Parth
+    family-names: Sharma
+  - given-names: Aarthy
+    family-names: "S. L."
+  - given-names: "S. P."
+    family-names: Raja
+version: "1.1.0"
+date-released: "2026-10-06"
+license: Apache-2.0
+# Placeholder: replace with the public repository URL (and add a DOI once archived, e.g. on Zenodo).
+repository-code: "https://github.com/REPLACE-WITH-ORG/recruitbot"
+keywords:
+  - resume parsing
+  - semantic matching
+  - applicant tracking systems
+  - mock interviews
+  - STAR method
+  - natural language processing

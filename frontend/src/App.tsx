@@ -43,6 +43,9 @@ function Shell() {
           <Route path="/report/:sid" element={<Report />} />
         </Routes>
       </StudyGate>
+      <footer className="mt-8 border-t pt-2 text-center text-xs text-slate-500" data-testid="llama-attribution">
+        Built with Meta Llama 3
+      </footer>
     </div>
   );
 }

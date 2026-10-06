@@ -333,3 +333,22 @@ the user asked me to create the version tags (local only).
 **Finding during testing** — phone-number digit groups (e.g. "98765 43210") matched the 5-digit ZIP pattern, so the whole contact line was counted as an address; fixed by checking address cues only after e-mails/URLs/phones are removed.
 
 **Deviations introduced**: B-Redaction-1.
+
+## P12.5 — Release items
+
+**Built**
+- `LICENSE`: the official Apache-2.0 text (fetched from apache.org; licence chosen by the user). `NOTICE` (Apache convention) with copyright, the Llama attribution and Meta's notice line.
+- `scripts/third_party_notices.py` → `THIRD_PARTY_NOTICES.md`: every model (7) and every direct runtime/eval dependency (40 Python, 14 npm) with exact version/revision, licence, link and **where the licence was verified** (model-card front matter at the pinned revision, package metadata, `ollama show --license` at the pinned digest). Nothing was assumed; 0 entries left "to verify". Llama 3 is listed under the Meta Llama 3 Community License; the full text is saved to `licenses/META_LLAMA_3_COMMUNITY_LICENSE.txt`.
+- Attribution "Built with Meta Llama 3" — wording checked against the licence at the pinned digest (it prescribes exactly this phrase) — in the README, the frontend footer (small, always visible, `data-testid="llama-attribution"`), `NOTICE`, and the acknowledgments text in `docs/PAPER_TEXT_SNIPPETS.md`.
+- `CITATION.cff` (authors Parth Sharma; Aarthy S. L.; S. P. Raja; placeholder repository URL; version 1.1.0 = the tag created at the end of P12; licence Apache-2.0).
+- `docs/PAPER_TEXT_SNIPPETS.md`: acknowledgments and code-availability statement (placeholder URL/DOI; participant data not released and why).
+- `docs/RELEASE_CHECKLIST.md`: gitleaks over the full history, untracked data/results, synthetic-only fixtures, lexicons/prompts included, licences/attribution, tests/coverage, frozen hypotheses, version tag, placeholders, optional Zenodo DOI.
+
+**Test results** — frontend `app.test.tsx` (footer rendered by the app shell, outside the router and the study gate, so it is visible on every page) + all frontend tests: **18 passed**.
+
+**Open questions**
+- **GPL-licensed evaluation dependencies.** `pingouin` (GPL-3.0) and `krippendorff` (GPL-3.0-or-later) are imported only by `eval/` (ICC, Krippendorff's α), never by the application in `backend/recruitbot`. Distributing the Apache-2.0 source that imports them is commonly considered fine, but the authors should confirm this is acceptable (or swap them for permissively licensed implementations).
+- `CITATION.cff` splits "Aarthy S. L." and "S. P. Raja" into given/family names as written; please confirm the intended name order.
+- Replace the placeholder repository URL (and add a DOI) before publishing.
+
+**Deviations introduced**: B-Release-1.
