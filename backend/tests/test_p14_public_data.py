@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import shutil
 from pathlib import Path
 
@@ -346,3 +347,73 @@ def test_download_uses_kaggle_and_writes_source(tmp_path, monkeypatch, capsys):
     assert P.main(["download", "--public-dir", str(tmp_path / "y")]) == 2
     assert "401 Unauthorized" in capsys.readouterr().err
     assert P.main(["prepare", "--public-dir", str(tmp_path / "z")]) == 2  # no raw data -> loud
+
+
+def _write_results_csv(path: Path, df: pd.DataFrame) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# run_id=synthetic\n" + df.to_csv(index=False), encoding="utf-8")
+
+
+def test_results_for_paper_reads_every_number_from_files(tmp_path):
+    """RESULTS_FOR_PAPER.md is generated only from results files; a synthetic run folder is used here."""
+    from eval import results_for_paper as R
+
+    base, pub = tmp_path / "results" / "rid", tmp_path / "public"
+    (pub / "selection").mkdir(parents=True)
+    (pub / "selection" / "summary.json").write_text(json.dumps({
+        "resumes_total": 10, "resumes_eligible": 9, "ineligible_by_reason": {"file_format_valid is false": 1},
+        "jds_selected": 6, "pool_rows": 120, "unique_pool_resumes": 9}))
+    rows = [{"system": s, "metric": m, "value": 0.5 + i / 100, "ci95_lo": 0.4, "ci95_hi": 0.6, "n_jds": 6}
+            for i, s in enumerate(R.SYSTEM_NAMES) for m in ("ndcg@1", "ndcg@3", "ndcg@5", "spearman_fisher_z")]
+    _write_results_csv(base / "matching_eval" / "summary.csv", pd.DataFrame(rows))
+    (base / "matching_eval" / "agreement.json").write_text(json.dumps({"n_raters": 1}))
+    (base / "matching_eval" / "manifest.json").write_text(json.dumps({"git_commit": "abc123", "hardware": {"cpu_count": 8}}))
+    _write_results_csv(base / "ablations" / "1_matching_M_vs_M_weighted.csv", pd.DataFrame([
+        {"metric": "ndcg@5", "n_jds": 6, "mean_diff": 0.0251, "ci95_mean_diff": "(-0.01, 0.06)", "test": "wilcoxon",
+         "p": 0.06}]))
+    (base / "ablations" / "2_routing.json").write_text(json.dumps({"status": "not run: requires human participants"}))
+    _write_results_csv(base / "sensitivity" / "sensitivity.csv", pd.DataFrame([
+        {"parameter": "alpha", "value": 0.5, "ndcg@5": 0.51, "kendall_tau_vs_default": 0.9,
+         "gap_top5_jaccard_vs_default": 0.8, "share_high_readiness": 0.1, "note": ""},
+        {"parameter": "alpha", "value": 0.7, "ndcg@5": 0.53, "kendall_tau_vs_default": 1.0,
+         "gap_top5_jaccard_vs_default": 1.0, "share_high_readiness": 0.1, "note": ""},
+        {"parameter": "delta", "value": "not run", "ndcg@5": None, "kendall_tau_vs_default": None,
+         "gap_top5_jaccard_vs_default": None, "share_high_readiness": None, "note": "interview_study data missing"}]))
+    _write_results_csv(base / "fairness_audit" / "summary.csv", pd.DataFrame([
+        {"attribute": "name", "level": "female", "score": "A", "n_pairs": 0, "n_not_applicable": 50,
+         "status": "not applicable for every resume"},
+        {"attribute": "gap", "level": "gap_6_months", "score": "A", "n_pairs": 40, "n_not_applicable": 10,
+         "max_abs_change": 2.1428, "mean_abs_change": 0.3, "share_readiness_flip": 0.025, "status": "tested"}]))
+    (base / "fairness_audit" / "manifest.json").write_text(json.dumps({"extra": {"interview_stage": "not run: x"}}))
+    _write_results_csv(base / "latency_eval" / "latency_summary.csv", pd.DataFrame([
+        {"stage": "stage1_parse", "n": 9, "median_ms": 812.4, "p95_ms": 1500.0},
+        {"stage": "stage5_feedback", "n": 0}]))
+    (base / "latency_eval" / "manifest.json").write_text(json.dumps({"hardware": {"processor": "synthetic CPU"},
+                                                                     "extra": {"stage5_feedback": "not run: y"}}))
+    _write_results_csv(base / "power_planning" / "sample_sizes.csv", pd.DataFrame([
+        {"alpha": 0.025, "scenario": "ANCOVA", "effect": "d = 0.6", "unit": "per group", "analysable": 41,
+         "to_recruit": 52}]))
+    (base / "ner_eval").mkdir()
+    (base / "ner_eval" / "not_run.json").write_text(json.dumps({"status": "not run", "reason": "not run: no data"}))
+
+    text = R.build("rid", tmp_path / "results", pub)
+    assert "run `rid`" in text and "abc123" in text and "| 1 | Resume PDFs parsed | 10 |" in text
+    assert "RecruitBot M, nDCG@5 | 0.500 [0.400, 0.600]" in text
+    assert "changed the mean per-JD ndcg@5 by 0.025" in text
+    assert "kept nDCG@5 between 0.510 and 0.530" in text and "Sensitivity to delta was not run" in text
+    assert "The name audit was not applicable for any resume (50 variant-pairs" in text
+    assert "so no effect of name on A is reported" in text
+    assert not re.search(r"\{[a-z_]+\}", text)  # no unfilled f-string placeholder anywhere
+    assert "changed A by at most 2.1428" in text and "synthetic CPU" in text
+    assert "stage1_parse took a median of 812.4 ms" in text and "stage5_feedback" not in text.split("## 7")[0].split(
+        "## 6")[1].split("|---|")[1]
+    assert "41 analysable per group (52 to recruit)" in text and "`ner_eval` — not run: no data" in text
+    assert all(c in text for c in R.DO_NOT_CLAIM)
+    # every table row names a file under the run folder or the public selection
+    for line in text.splitlines():
+        if line.startswith("| ") and not line.startswith("| #"):
+            assert "`" in line, line
+    assert R.main(["--run-id", "missing", "--results-dir", str(tmp_path / "results")]) == 2
+    out = tmp_path / "R.md"
+    assert R.main(["--run-id", "rid", "--results-dir", str(tmp_path / "results"), "--public-dir", str(pub),
+                   "--out", str(out)]) == 0 and out.read_text(encoding="utf-8") == text

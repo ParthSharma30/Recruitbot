@@ -56,7 +56,8 @@ def run_all(data_dir: Path, results_dir: Path, run_id: str | None = None, config
     not_run = load_not_run(data_dir)
     for name, fn in PIPELINE:
         if name in not_run:
-            print(f"[reproduce] {name}: not run: {not_run[name]}", flush=True)
+            shown = not_run[name] if not_run[name].lower().startswith("not run") else f"not run: {not_run[name]}"
+            print(f"[reproduce] {name}: {shown}", flush=True)
             record_not_run(name, not_run[name], data_dir, results_dir, run_id, config)
             continue
         print(f"[reproduce] {name} (run_id={run_id})", flush=True)
