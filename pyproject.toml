@@ -1,6 +1,6 @@
 [project]
 name = "recruitbot"
-version = "1.0.0"
+version = "1.1.0"
 description = "RecruitBot: five-stage NLP pipeline for resume evaluation and adaptive mock interviews"
 readme = "README.md"
 requires-python = "==3.11.*"

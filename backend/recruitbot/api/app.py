@@ -150,7 +150,7 @@ def create_app(cfg: AppConfig | None = None, services: Services | None = None) -
         finally:
             task.cancel()
 
-    app = FastAPI(title="RecruitBot API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="RecruitBot API", version="1.1.0", lifespan=lifespan)
     app.state.services = svc
     app.add_middleware(CORSMiddleware, allow_origins=list(cfg.api.frontend_origins), allow_credentials=False,
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
