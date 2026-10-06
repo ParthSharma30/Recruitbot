@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
 
 from recruitbot.config import REPO_ROOT, AppConfig, load_config
 
@@ -186,3 +187,23 @@ def cli(main: Callable[..., Any], description: str, extra_args: Callable[[argpar
     result = main(**args)
     print(f"done: results written to {result}")
     return result
+
+
+NOT_RUN_FILE = "NOT_RUN.yaml"
+
+
+def load_not_run(data_dir: Path, known_steps: set[str] | None = None) -> dict[str, str]:
+    """Phase P14: ``{data_dir}/NOT_RUN.yaml`` maps pipeline steps that are deliberately not run to the reason (e.g.
+    "requires human participants"). Every listed step must have a non-empty reason (and, if ``known_steps`` is given,
+    be one of them). Steps that are not listed still fail loudly when their data are missing."""
+    path = Path(data_dir) / NOT_RUN_FILE
+    if not path.is_file():
+        return {}
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise DataMissingError(f"{path}: expected a mapping 'step: reason'")
+    if known_steps is not None and (unknown := sorted(set(raw) - known_steps)):
+        raise DataMissingError(f"{path}: unknown pipeline step(s) {unknown}; known: {sorted(known_steps)}")
+    if not_ok := [k for k, v in raw.items() if not isinstance(v, str) or not v.strip()]:
+        raise DataMissingError(f"{path}: a reason is required for {not_ok}")
+    return {str(k): v.strip() for k, v in raw.items()}

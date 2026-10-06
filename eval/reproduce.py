@@ -1,5 +1,6 @@
 """`make reproduce` (spec 15.9): reruns every evaluation end to end from data/eval/ under ONE run_id and regenerates
-all results, figures and LaTeX tables. Stops with a clear error at the first analysis whose real data is missing."""
+all results, figures and LaTeX tables. Stops with a clear error at the first analysis whose real data is missing,
+except for steps that the data folder's NOT_RUN.yaml lists with a reason (Phase P14): those are recorded as "not run"."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from . import (
     fairness_audit,
     figures,
     interview_eval,
+    latency_eval,
     llm_reliability,
     make_paper_tables,
     matching_eval,
@@ -23,21 +25,40 @@ from . import (
     stats,
     sus,
 )
-from .common import DEFAULT_DATA_DIR, DEFAULT_RESULTS_DIR, DataMissingError
+from .common import DEFAULT_DATA_DIR, DEFAULT_RESULTS_DIR, NOT_RUN_FILE, DataMissingError, start_run
+from .common import load_not_run as common_load_not_run
 from .manifest import new_run_id
 from .stats import HypothesesNotFrozenError
 
 PIPELINE = [("power_planning", power_planning.main), ("ner_eval", ner_eval.main), ("matching_eval", matching_eval.main), ("ats_eval", ats_eval.main),
             ("interview_eval", interview_eval.main), ("llm_reliability", llm_reliability.main),
             ("ablations", ablations.main), ("sensitivity", sensitivity.main),
-            ("fairness_audit", fairness_audit.main), ("participant_flow", participant_flow.main), ("sus", sus.main),
+            ("fairness_audit", fairness_audit.main), ("latency_eval", latency_eval.main), ("participant_flow", participant_flow.main), ("sus", sus.main),
             ("stats", stats.main), ("figures", figures.main), ("make_paper_tables", make_paper_tables.main)]
+
+
+def load_not_run(data_dir: Path) -> dict[str, str]:
+    """Phase P14: see ``common.load_not_run``; validated here against the pipeline step names."""
+    return common_load_not_run(data_dir, {n for n, _ in PIPELINE})
+
+
+def record_not_run(name: str, reason: str, data_dir: Path, results_dir: Path, run_id: str, config: Path | None) -> None:
+    run = start_run(name, data_dir, results_dir, run_id, config)
+    run.track(Path(data_dir) / NOT_RUN_FILE)
+    run.write_json("not_run.json", {"status": "not run", "reason": reason})
+    run.extra.update({"status": "not run", "reason": reason})
+    run.finish()
 
 
 def run_all(data_dir: Path, results_dir: Path, run_id: str | None = None, config: Path | None = None,
             allow_cloud_eval: bool = False, exploratory: bool = False) -> str:
     run_id = run_id or new_run_id()
+    not_run = load_not_run(data_dir)
     for name, fn in PIPELINE:
+        if name in not_run:
+            print(f"[reproduce] {name}: not run: {not_run[name]}", flush=True)
+            record_not_run(name, not_run[name], data_dir, results_dir, run_id, config)
+            continue
         print(f"[reproduce] {name} (run_id={run_id})", flush=True)
         kwargs = ({"allow_cloud_eval": allow_cloud_eval} if name == "llm_reliability"
                   else {"exploratory": exploratory} if name == "stats" else {})

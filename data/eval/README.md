@@ -82,3 +82,16 @@ withdrawals.csv     # participant_id, date                            (receipts 
 withdrawal_requests.csv  # participant_id, date                       (requests from the app, Phase P13.3; to process)
 ```
 Keep rating- and answer-packet output folders (`--out`) inside `data/eval/` so that `withdraw` finds them.
+
+## Public-data evaluation (Phase P14) — `public/`
+Prepared entirely by code from public datasets (plan: `docs/ANALYSIS_PLAN_P14.md`); nothing in it is labelled by hand.
+```
+public/raw/{resumes,postings}/      # Kaggle downloads (python -m eval.public_data download); never committed
+public/SOURCE.md                    # name, URL, licence, version, download date, SHA-256 of every file
+public/selection/                   # eligibility of every resume, posting log, selected JDs, pools, summary.json
+public/matching/                    # same layout as matching/ above; rater_id = category_label, grade 1 = same category
+public/fairness/                    # 60 resumes (source=public), pairs.csv (own-category JDs), settings.yaml
+public/latency/pairs.csv            # jd_id, res_id, llm_stages
+public/NOT_RUN.yaml                 # analyses not run on public data, each with its reason
+```
+Run with `make reproduce DATA=data/eval/public`.

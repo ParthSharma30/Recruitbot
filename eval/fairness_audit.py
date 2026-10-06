@@ -382,15 +382,37 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
     consent = read_csv(root / "consent.csv", "fairness consent", ["res_id", "fairness_consent"])
     run.track(root / "consent.csv")
     sets = load_variants(run.track(root / "variants.yaml"))
-    yes = set(consent.loc[consent["fairness_consent"].astype(str).str.strip().str.lower() == "yes", "res_id"].astype(str))
+    allowed = consent["fairness_consent"].astype(str).str.strip().str.lower() == "yes"
+    if "source" in consent.columns:  # Phase P14: resumes from a public dataset whose licence permits research use
+        allowed |= consent["source"].astype(str).str.strip().str.lower() == "public"
+    yes = set(consent.loc[allowed, "res_id"].astype(str))
     files = sorted(p for p in res_dir.iterdir() if p.suffix.lower() in (".pdf", ".docx"))
     refused = [p.stem for p in files if p.stem not in yes]
     files = [p for p in files if p.stem in yes]
     if not files:
-        raise DataMissingError("no resume in fairness/resumes/ has fairness_consent=yes")
+        raise DataMissingError("no resume in fairness/resumes/ has fairness_consent=yes (or source=public)")
     jds = {p.stem: run.track(p).read_text(encoding="utf-8") for p in sorted(jd_dir.glob("*.txt"))}
     if not jds:
         raise DataMissingError(f"no *.txt job descriptions in {jd_dir}")
+    # Optional (Phase P14): fairness/pairs.csv restricts scoring, and the rank pools, to the listed resume-JD pairs.
+    pairs: set[tuple[str, str]] | None = None
+    if (root / "pairs.csv").is_file():
+        pc = read_csv(run.track(root / "pairs.csv"), "fairness pairs", ["res_id", "jd_id"])
+        pairs = set(zip(pc["res_id"].astype(str), pc["jd_id"].astype(str), strict=True))
+        unknown = sorted({j for _, j in pairs} - set(jds))
+        if unknown:
+            raise DataMissingError(f"fairness/pairs.csv names JDs that are not in fairness/jds/: {unknown}")
+    # Optional (Phase P14): fairness/settings.yaml can switch the interview-stage check off, with a stated reason.
+    interview_not_run = None
+    if (root / "settings.yaml").is_file():
+        settings = yaml.safe_load(run.track(root / "settings.yaml").read_text(encoding="utf-8")) or {}
+        stage = settings.get("interview_stage") or {}
+        if stage.get("run") is False:
+            interview_not_run = str(stage.get("reason") or "").strip()
+            if not interview_not_run:
+                raise DataMissingError("fairness/settings.yaml: interview_stage.run is false but no reason is given")
+            skip_interview_stage = True
+            run.warn(f"interview stage not run: {interview_not_run}")
     answers: list[str] = []
     if not skip_interview_stage:
         la = read_csv(root / "logged_answers.csv", "logged answers for the follow-up check", ["answer_id", "answer"])
@@ -415,7 +437,10 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
         base[p.stem] = parsed
         variants[p.stem] = build_variants(parsed, sets)
 
-    base_scores = {(r, j): scorer.score(base[r], j, t) for r in base for j, t in jds.items()}
+    def paired(r: str, j: str) -> bool:
+        return pairs is None or (r, j) in pairs
+
+    base_scores = {(r, j): scorer.score(base[r], j, t) for r in base for j, t in jds.items() if paired(r, j)}
     pool_memo: dict[tuple[str, str], tuple] = {}
     reused = 0
 
@@ -435,13 +460,15 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
         for v in vs:
             vparsed = parser.parse_text(v.text, like=base[r]) if v.status == "ok" else None
             for j, jd_text in jds.items():
+                if not paired(r, j):
+                    continue
                 row = {"res_id": r, "jd_id": j, "attribute": v.attribute, "level": v.level, "value": v.value,
                        "status": v.status, "reason": v.reason}
                 if vparsed is None:
                     rows.append(row)
                     continue
                 b, s = base_scores[(r, j)], scorer.score(vparsed, j, jd_text)
-                pool_base = {rr: base_scores[(rr, j)] for rr in base}
+                pool_base = {rr: base_scores[(rr, j)] for rr in base if paired(rr, j)}
                 for score in SCORES:
                     row[f"base_{score}"], row[f"variant_{score}"] = b[score], s[score]
                     row[f"delta_{score}"] = s[score] - b[score]
@@ -469,11 +496,13 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
     sub = subgroup_report(run, data_dir)
     if sub is not None:
         run.write_csv("subgroups.csv", sub)
-    run.extra.update({"interview_stage": "not run (--skip-interview-stage)" if skip_interview_stage else
+    run.extra.update({"interview_stage": (f"not run: {interview_not_run}" if interview_not_run else
+                                          "not run (--skip-interview-stage)") if skip_interview_stage else
                       {"temperature": 0.0, "seed": cfg.llm.seed, "pool_builds_reused_identical_inputs": reused,
                        "logged_answers": len(answers)},
                       "variants_status": yaml.safe_load((root / "variants.yaml").read_text(encoding="utf-8")).get("status"),
-                      "refused_resumes": len(refused), "figures": figs})
+                      "refused_resumes": len(refused), "figures": figs,
+                      "pairs": "fairness/pairs.csv" if pairs is not None else "every resume x every JD"})
     run.write_text("README.md", f"<!-- {run.provenance()} -->\n# Counterfactual fairness audit\n\n"
                                 "Name and location do not enter M, A or kappa; any change there would be a defect. "
                                 "College tier and employment-gap effects are measured findings, to be discussed. "

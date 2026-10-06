@@ -21,7 +21,16 @@ from scipy import stats as st
 
 from recruitbot.llm.client import LLMClient
 
-from .common import DataMissingError, Run, cli, read_csv, read_results_csv, require_dir, start_run
+from .common import (
+    DataMissingError,
+    Run,
+    cli,
+    load_not_run,
+    read_csv,
+    read_results_csv,
+    require_dir,
+    start_run,
+)
 from .interview_eval import answers_table, load_sessions
 from .llm_reliability import default_client_factory
 from .stats import between_compare, paired_compare
@@ -105,6 +114,16 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
     run = start_run("ablations", data_dir, results_dir, run_id, config)
     run.write_csv("1_matching_M_vs_M_weighted.csv", matching_ablation(run))
 
+    # Phase P14: when the data folder's NOT_RUN.yaml deliberately excludes the interview study, parts 2-4 are recorded
+    # as not run with that reason; otherwise missing interview data still fails loudly.
+    reason = load_not_run(data_dir).get("interview_eval")
+    if reason and not (Path(data_dir) / "interview_study").is_dir():
+        status = reason if reason.lower().startswith("not run") else f"not run: {reason}"
+        for name in ("2_routing", "3_structure_vs_human", "4_feedback_explanation_reference"):
+            run.write_json(f"{name}.json", {"status": status})
+        run.extra["interview_parts"] = status
+        run.finish()
+        return run.out
     root = require_dir(Path(data_dir) / "interview_study", "interview study data")
     sessions = load_sessions(run, root)
     routing = session_routing(sessions, run.cfg.matcher.tau)

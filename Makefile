@@ -48,5 +48,7 @@ run:
 	uv run python scripts/run_dev.py
 
 # Re-runs every evaluation end to end from data/eval/ (Section 15.9). Fails loudly if data is missing.
+# DATA=<folder> runs on another data folder, e.g. make reproduce DATA=data/eval/public (Phase P14)
+DATA ?= data/eval
 reproduce:
-	uv run python -m eval.reproduce
+	uv run python -m eval.reproduce --data-dir $(DATA)
