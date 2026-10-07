@@ -77,6 +77,7 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - B-Stats-3. GPL-free reliability statistics (Phase P13.4)
 - B-LLM-4. One retry after an Ollama server error (Phase P13 acceptance)
 - B-Public-1. Public-data evaluation choices (Phase P14)
+- B-Public-2. Phase P14b additions
 
 ---
 
@@ -405,3 +406,6 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - **Harness additions** (all tested): `data/eval/public/NOT_RUN.yaml` lets `make reproduce DATA=...` record analyses that are deliberately not run, with their reasons, while every other missing input still fails loudly; `ablations.py` records its interview parts as not run only when the interview study is listed there; `fairness_audit.py` accepts `consent.csv` rows with `source=public`, an optional `pairs.csv` (each resume scored only against the JDs of its own category) and an optional `settings.yaml` that switches the interview-stage check off with a stated reason; new `eval/latency_eval.py` (per-stage latency, one fresh session cache per pair as in the API) and `eval/public_data.py` (download, SHA-256, plan-exact selection) and `eval/results_for_paper.py` (every number read from results files).
 - **Kaggle CLI** (Apache-2.0) added as a development dependency for the download; its dependency `text-unidecode` is used under the Artistic License (see B-Stats-3).
 - **Run:** reported run `20261006T203526Z-aacd183d` (clean commit `8c40c11`); a first run was aborted because the tree was modified while it ran (see the plan's execution notes).
+
+### B-Public-2. Phase P14b additions
+- Requested by the author **after** the first-run results were seen; specified in a dated plan section before computing and run on the same data and seeds. Score distributions are reported by relevance (grade > 0 vs 0), identical to same/other category for these 0/1 labels. Matching additions for the existing run come from `eval/matching_addons.py` (the same functions are now part of `matching_eval`). The college-effect analysis recomputes the 250 changed pairs plus a random sample of 100 unchanged ones (not all 2,655), as fixed in the plan. The explanation of the largest change (a keyword outside the institution name dropping out) is an inference consistent with the P12.1 noun-chunking finding, worded as such.

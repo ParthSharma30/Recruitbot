@@ -175,3 +175,8 @@ script names, each with its own manifest (git commit of the code that produced i
    must equal the first run's M for every pair (|difference| < 1e-9).
 
 `RESULTS_FOR_PAPER.md` is regenerated with these rows added; all earlier rows stay unchanged.
+
+**Execution of the additions (2026-10-07):** run at commit `84d42b0` into the same run folder (`matching_addons/`,
+`score_distributions/`, `fairness_explain/`), as planned. All planned checks passed: recomputed M equals the first
+run's M (max |difference| 8.3e-17); recomputed ΔA equals the audit's (2.2e-16); criterion contributions add up to ΔA;
+none of the 100 sampled unchanged pairs showed a criterion change. No deviation from this section.

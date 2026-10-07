@@ -420,3 +420,46 @@ def test_results_for_paper_reads_every_number_from_files(tmp_path):
     out = tmp_path / "R.md"
     assert R.main(["--run-id", "rid", "--results-dir", str(tmp_path / "results"), "--public-dir", str(pub),
                    "--out", str(out)]) == 0 and out.read_text(encoding="utf-8") == text
+
+
+def test_results_for_paper_p14b_sections(tmp_path):
+    from eval import results_for_paper as R
+
+    base = tmp_path / "rid"
+    _write_results_csv(base / "matching_addons" / "random_baseline.csv", pd.DataFrame([
+        {"jd_id": "j", **{f"ndcg@{k}_analytic": 0.25 for k in (1, 3, 5)}, **{f"ndcg@{k}_simulated": 0.251 for k in (1, 3, 5)}}]))
+    (base / "matching_addons" / "manifest.json").write_text(json.dumps({"git_commit": "synthetic-commit-id"}))
+    _write_results_csv(base / "matching_addons" / "paired_vs_baselines.csv", pd.DataFrame([
+        {"metric": "ndcg@5", "baseline": "tfidf", "mean_diff": 0.0762, "ci95_lo": -0.0052, "ci95_hi": 0.1548,
+         "wilcoxon_p": 0.078, "p_holm": 0.3721}]))
+    _write_results_csv(base / "score_distributions" / "distributions.csv", pd.DataFrame([
+        {"group": "all", "score": "CRI", "n": 600, "min": 0.232, "q1": 0.38, "median": 0.417, "q3": 0.445, "max": 0.521}]))
+    (base / "score_distributions" / "cri_threshold.json").write_text(json.dumps({
+        "threshold": 0.75, "gamma": 0.55, "share_cri_above": 0.0, "max_CRI": 0.521, "max_M": 0.58, "max_A": 56.2,
+        "A_needed_at_max_M": 95.8}))
+    _write_results_csv(base / "fairness_explain" / "criteria_summary.csv", pd.DataFrame([
+        {"criterion": "K4", "n_pairs_changed": 195, "share_of_changed_pairs": 0.78,
+         "mean_contribution_when_changed": -0.784, "max_abs_contribution": 7.5},
+        {"criterion": "F1", "n_pairs_changed": 0, "share_of_changed_pairs": 0.0, "mean_contribution_when_changed": 0.0,
+         "max_abs_contribution": 0.0}]))
+    (base / "fairness_explain" / "check.json").write_text(json.dumps({
+        "changed_pairs": 250, "college_pairs": 2655, "unchanged_sample": 100, "max_abs_diff_delta_A_vs_audit": 2e-16,
+        "pairs_with_section_change": 0, "pairs_with_word_count_change": 190}))
+    _write_results_csv(base / "fairness_explain" / "keyword_changes.csv", pd.DataFrame([
+        {"term": "technology", "n_pairs_added": 127, "n_pairs_removed": 0}]))
+    (base / "fairness_explain" / "largest_pair.json").write_text(json.dumps({
+        "res_id": "1", "jd_id": "j", "original_span": "Solano College", "replacement": "Lovely Professional University",
+        "delta_A": -9.1667, "k_res_added": "switch", "k_res_removed": "assembly",
+        "criteria": [{"id": "K4", "x_base": 1.0, "x_variant": 0.0}]}))
+    doc = R.Doc("rid", base)
+    R._additions_p14b(doc, base)
+    text = "\n".join(doc.lines)
+    assert "commit `synthetic-co`" in text and "expected nDCG@5 of 0.250 (mean over 1,000 random permutations: 0.251)" in text
+    assert "exceeded TF-IDF in ndcg@5 by 0.076" in text and "p = 0.372" in text
+    assert "No pair exceeded the 'high readiness' threshold CRI > 0.75 (largest CRI 0.521)" in text and "A ≥ 95.8" in text
+    assert "Criterion K4 changed in 195 of the 250" in text and "Criterion F1" not in text
+    assert "'technology' +127/−0" in text and "'assembly', part of neither institution name" in text
+    empty = R.Doc("x", tmp_path / "none")
+    R._additions_p14b(empty, tmp_path / "none")
+    assert empty.lines == []  # nothing computed -> no section
+

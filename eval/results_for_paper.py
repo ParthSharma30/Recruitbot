@@ -254,6 +254,8 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
                    f"{int(r['analysable'])} analysable {r['unit']} ({int(r['to_recruit'])} to recruit).")
                for r in pp.to_dict("records")])
 
+    _additions_p14b(doc, base)
+
     # ---------------------------------------------------------------- not run
     doc.lines += ["## 8. Not run (recorded in the results, with reasons)", ""]
     for p in sorted(base.glob("*/not_run.json")):
@@ -272,6 +274,100 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
 
     doc.lines += ["## 9. Claims the paper must NOT make", ""] + [f"- {c}" for c in DO_NOT_CLAIM] + [""]
     return "\n".join(doc.lines) + "\n"
+
+
+def _commit(path: Path) -> str:
+    return json.loads(path.read_text(encoding="utf-8")).get("git_commit", "?")[:12]
+
+
+def _additions_p14b(doc: Doc, base: Path) -> None:
+    """Sections added in Phase P14b (analysis plan, 'additions after first run'); skipped if not computed."""
+    rb_path = base / "matching_addons" / "random_baseline.csv"
+    if not rb_path.is_file():
+        rb_path = base / "matching_eval" / "random_baseline.csv"
+    if not rb_path.is_file():
+        return
+    doc.lines += ["## P14b. Additions after the first run (requested after the results were seen; plan section "
+                  "'Additions after first run')", "",
+                  f"Computed on the same run folder at commit `{_commit(rb_path.parent / 'manifest.json')}`.", ""]
+    rb = read_results_csv(rb_path)
+    rows = [(f"Random ranking, nDCG@{k}: analytic expectation / mean of 1,000 permutations",
+             f"{_fmt(rb[f'ndcg@{k}_analytic'].mean())} / {_fmt(rb[f'ndcg@{k}_simulated'].mean())}", rb_path,
+             f"A random ranking of the same pools would reach an expected nDCG@{k} of "
+             f"{_fmt(rb[f'ndcg@{k}_analytic'].mean())} (mean over 1,000 random permutations: "
+             f"{_fmt(rb[f'ndcg@{k}_simulated'].mean())}).") for k in (1, 3, 5)]
+    pv_path = rb_path.parent / "paired_vs_baselines.csv"
+    pv = read_results_csv(pv_path)
+    for r in pv.to_dict("records"):
+        name = SYSTEM_NAMES.get(r["baseline"], r["baseline"])
+        rows.append((f"M − {name}, {r['metric']} (per-JD mean difference, 95% CI; Wilcoxon p; Holm p)",
+                     f"{_fmt(r['mean_diff'])} [{_fmt(r['ci95_lo'])}, {_fmt(r['ci95_hi'])}]; {_fmt(r['wilcoxon_p'])}; "
+                     f"{_fmt(r['p_holm'])}", pv_path,
+                     f"Per job posting, RecruitBot M exceeded {name} in {r['metric']} by {_fmt(r['mean_diff'])} on "
+                     f"average (95% CI [{_fmt(r['ci95_lo'])}, {_fmt(r['ci95_hi'])}], Wilcoxon p = "
+                     f"{_fmt(r['wilcoxon_p'])}, Holm-adjusted over 8 comparisons p = {_fmt(r['p_holm'])})."))
+    doc.table(rows)
+
+    sd = base / "score_distributions"
+    if (sd / "distributions.csv").is_file():
+        dist = read_results_csv(sd / "distributions.csv")
+        thr = json.loads((sd / "cri_threshold.json").read_text(encoding="utf-8"))
+        rows = []
+        for r in dist.to_dict("records"):
+            d = 1 if r["score"] == "A" else 3
+            rows.append((f"{r['score']} over {r['group']} pairs: min / Q1 / median / Q3 / max (n)",
+                         f"{_fmt(r['min'], d)} / {_fmt(r['q1'], d)} / {_fmt(r['median'], d)} / {_fmt(r['q3'], d)} / "
+                         f"{_fmt(r['max'], d)} (n = {int(r['n'])})", sd / "distributions.csv",
+                         f"Over the {int(r['n'])} {r['group']} resume-JD pairs, {r['score']} ranged from "
+                         f"{_fmt(r['min'], d)} to {_fmt(r['max'], d)} (median {_fmt(r['median'], d)}, interquartile range "
+                         f"{_fmt(r['q1'], d)}–{_fmt(r['q3'], d)})."))
+        rows.append(("CRI > threshold: share of pairs; largest CRI; largest M; A needed at the largest M",
+                     f"{_fmt(thr['share_cri_above'])}; {_fmt(thr['max_CRI'])}; {_fmt(thr['max_M'])}; "
+                     f"{_fmt(thr['A_needed_at_max_M'], 1)}", sd / "cri_threshold.json",
+                     f"No pair exceeded the 'high readiness' threshold CRI > {thr['threshold']} (largest CRI "
+                     f"{_fmt(thr['max_CRI'])}): with γ = {thr['gamma']}, even the largest observed M "
+                     f"({_fmt(thr['max_M'])}) would need A ≥ {_fmt(thr['A_needed_at_max_M'], 1)} to exceed it, while "
+                     f"the largest observed A was {_fmt(thr['max_A'], 1)}."))
+        doc.lines += ["### Distributions of M, A and CRI over the 600 pool pairs", ""]
+        doc.table(rows)
+
+    fx = base / "fairness_explain"
+    if (fx / "criteria_summary.csv").is_file():
+        cs = read_results_csv(fx / "criteria_summary.csv")
+        chk = json.loads((fx / "check.json").read_text(encoding="utf-8"))
+        kw = read_results_csv(fx / "keyword_changes.csv")
+        big = json.loads((fx / "largest_pair.json").read_text(encoding="utf-8"))
+        doc.lines += ["### Why the college substitution changes A", "",
+                      f"{chk['changed_pairs']} of {chk['college_pairs']} college variant pairs changed M, A, κ or CRI. "
+                      f"For these (plus {chk['unchanged_sample']} randomly sampled unchanged pairs, none of which showed "
+                      "any criterion change) the 18 criteria were recomputed; the contributions add up to ΔA and ΔA "
+                      f"equals the audit's (max difference {chk['max_abs_diff_delta_A_vs_audit']:.1e}).", ""]
+        rows = [(f"{r['criterion']}: pairs changed (share); mean contribution to ΔA when changed; max |contribution|",
+                 f"{int(r['n_pairs_changed'])} ({_fmt(r['share_of_changed_pairs'])}); "
+                 f"{_fmt(r['mean_contribution_when_changed'])}; {_fmt(r['max_abs_contribution'])}",
+                 fx / "criteria_summary.csv",
+                 f"Criterion {r['criterion']} changed in {int(r['n_pairs_changed'])} of the {chk['changed_pairs']} "
+                 f"affected pairs, contributing {_fmt(r['mean_contribution_when_changed'])} points to ΔA on average "
+                 f"when it changed (at most {_fmt(r['max_abs_contribution'])}).")
+                for r in cs.to_dict("records") if r["n_pairs_changed"] > 0]
+        top = "; ".join(f"'{t}' +{int(a)}/−{int(b)}" for t, a, b in
+                        kw[["term", "n_pairs_added", "n_pairs_removed"]].head(6).itertuples(index=False))
+        rows.append(("Most frequent keyword changes in K_res (pairs added / removed)", top, fx / "keyword_changes.csv",
+                     f"The changes come from the keyword set: the new institution names add keywords to K_res "
+                     f"(most often: {top}); no detected section changed in any pair "
+                     f"({chk['pairs_with_section_change']} pairs), the word count changed in "
+                     f"{chk['pairs_with_word_count_change']}."))
+        crit = ", ".join(f"{c['id']} {_fmt(c['x_base'])}→{_fmt(c['x_variant'])}" for c in big.get("criteria", []))
+        rows.append(("Largest change: pair, substitution, ΔA, criteria (x base → variant), keyword changes",
+                     f"{big.get('res_id')} × {big.get('jd_id')}: '{big.get('original_span')}' → "
+                     f"'{big.get('replacement')}'; ΔA = {_fmt(big.get('delta_A'), 2)}; {crit}; K_res +"
+                     f"[{big.get('k_res_added')}] −[{big.get('k_res_removed')}]", fx / "largest_pair.json",
+                     f"The largest change (ΔA = {_fmt(big.get('delta_A'), 2)}) replaced '{big.get('original_span')}' "
+                     f"by '{big.get('replacement')}' and changed {crit}"
+                     + (f"; the keyword(s) '{big.get('k_res_removed')}', part of neither institution name, dropped out "
+                        "of the resume's keyword set — consistent with the context-sensitive noun chunking of the "
+                        "language model (cf. the P12.1 name finding)." if big.get("k_res_removed") else ".")))
+        doc.table(rows)
 
 
 def main(argv: list[str] | None = None) -> int:

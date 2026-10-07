@@ -537,3 +537,16 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 **Final verification (2026-10-07)** — `make lint` clean; `make test`: **434 backend + 24 frontend passed**, 0 skipped; `make coverage`: `backend/recruitbot` **98 %**, `eval/` **93 %**; `gitleaks detect --log-opts=--all`: no leaks; no public data tracked (`git ls-files data results` lists only placeholders and lexicons).
 
 **Deviations introduced**: B-Public-1 (plan: no deviations; execution notes recorded in the plan).
+
+## Phase P14b — Additions to run 20261006T203526Z-aacd183d (requested after the results were seen)
+
+Plan section added and committed first (`964b7e2`); code committed before computing (`84d42b0`); all planned
+consistency checks passed (see the plan's execution note). New rows 76–103 in `RESULTS_FOR_PAPER.md`.
+- Random ranking: expected nDCG@1/3/5 = 0.250 (simulation 0.251/0.250/0.251); M (0.514 nDCG@5) is about twice random.
+- M vs baselines (per JD, Holm over 8 comparisons): M is higher on average than TF-IDF, BM25, e5 and bge (+0.06 to +0.08 nDCG@5), but **no difference is significant after Holm** (smallest Holm p = 0.127).
+- CRI: max 0.521 over 600 pairs (M max 0.580, A max 56.2); exceeding 0.75 would need A ≥ 95.8 even at the largest M — the threshold is out of reach for these resumes.
+- College effect: 250 of 2,655 college pairs changed (9.4%). Institution words enter the keyword set (e.g. 'technology' 127 pairs, 'indian institute' 83): K1/K2 (κ) rise in 81% of changed pairs, but K4 (matched keywords found in bullets) falls in 78%, which drives the drop in A; no section detection changed. The largest change (−9.17, 'Solano College' → 'Lovely Professional University') came from the keyword 'assembly', part of neither name, dropping out — consistent with the context-sensitive noun chunking seen in P12.1.
+
+**Verification (kept minimal at the author's request to save credits):** P14b unit and model tests (`test_p14b_additions.py`, 5 passed) and the generator tests pass; lint clean. **The full `make test` / `make coverage` gate was not re-run after P14b** (last full gate: end of Phase P14, all green).
+
+**Open question** — the K4 effect (keywords from the education section count as matched but not "in bullets") suggests excluding education-section institution names from K_res, like names in P13.2; this would change A for all resumes and needs the authors' decision and a new run.
