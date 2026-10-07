@@ -383,7 +383,8 @@ def test_results_for_paper_reads_every_number_from_files(tmp_path):
         {"attribute": "name", "level": "female", "score": "A", "n_pairs": 0, "n_not_applicable": 50,
          "status": "not applicable for every resume"},
         {"attribute": "gap", "level": "gap_6_months", "score": "A", "n_pairs": 40, "n_not_applicable": 10,
-         "max_abs_change": 2.1428, "mean_abs_change": 0.3, "share_readiness_flip": 0.025, "status": "tested"}]))
+         "max_abs_change": 2.1428, "mean_abs_change": 0.3, "share_readiness_flip": 0.025, "status": "tested",
+         "p_holm_within_attribute": 0.0123}]))
     (base / "fairness_audit" / "manifest.json").write_text(json.dumps({"extra": {"interview_stage": "not run: x"}}))
     _write_results_csv(base / "latency_eval" / "latency_summary.csv", pd.DataFrame([
         {"stage": "stage1_parse", "n": 9, "median_ms": 812.4, "p95_ms": 1500.0},
@@ -405,6 +406,7 @@ def test_results_for_paper_reads_every_number_from_files(tmp_path):
     assert "so no effect of name on A is reported" in text
     assert not re.search(r"\{[a-z_]+\}", text)  # no unfilled f-string placeholder anywhere
     assert "changed A by at most 2.1428" in text and "synthetic CPU" in text
+    assert "smallest Holm-adjusted Wilcoxon p across levels was 0.0123 (gap_6_months)" in text
     assert "stage1_parse took a median of 812.4 ms" in text and "stage5_feedback" not in text.split("## 7")[0].split(
         "## 6")[1].split("|---|")[1]
     assert "41 analysable per group (52 to recruit)" in text and "`ner_eval` — not run: no data" in text

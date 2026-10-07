@@ -191,12 +191,18 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
         mx = pd.to_numeric(ok["max_abs_change"], errors="coerce").max()
         mean_abs = pd.to_numeric(ok["mean_abs_change"], errors="coerce")
         flips = pd.to_numeric(ok["share_readiness_flip"], errors="coerce").max()
+        holm = (pd.to_numeric(ok["p_holm_within_attribute"], errors="coerce") if "p_holm_within_attribute" in ok
+                else pd.Series(dtype=float))
+        p_min = holm.min() if holm.notna().any() else float("nan")
+        lvl = ok.loc[holm.idxmin(), "level"] if holm.notna().any() else "n/a"
         rows.append((f"{attr}: {score} — largest |change| over levels; largest mean |change|; max share readiness "
-                     "flips; pairs tested / not applicable",
-                     f"{_fmt(mx, 4)}; {_fmt(mean_abs.max(), 4)}; {_fmt(flips)}; {n_pairs} / {n_na}", f,
+                     "flips; smallest Holm-adjusted Wilcoxon p (level); pairs tested / not applicable",
+                     f"{_fmt(mx, 4)}; {_fmt(mean_abs.max(), 4)}; {_fmt(flips)}; {_fmt(p_min, 4)} ({lvl}); "
+                     f"{n_pairs} / {n_na}", f,
                      f"Changing only the {attr} changed {score} by at most {_fmt(mx, 4)} (largest mean absolute change "
                      f"per level {_fmt(mean_abs.max(), 4)}) over {n_pairs} resume-JD variant pairs; at most "
-                     f"{_fmt(flips)} of pairs flipped readiness label ({n_na} variant pairs not applicable)."))
+                     f"{_fmt(flips)} of pairs flipped readiness label; the smallest Holm-adjusted Wilcoxon p across "
+                     f"levels was {_fmt(p_min, 4)} ({lvl}) ({n_na} variant pairs not applicable)."))
     doc.table(rows)
 
     # ---------------------------------------------------------------- latency
@@ -204,8 +210,8 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
     lat = read_results_csv(f)
     lm = json.loads(_need(base / "latency_eval" / "manifest.json").read_text(encoding="utf-8"))
     hw = lm.get("hardware", hw)
-    hw_text = ", ".join(f"{k}: {v}" for k, v in hw.items() if k in ("cpu", "processor", "cpu_count", "ram_gb",
-                                                                      "gpu", "platform", "machine")) or json.dumps(hw)
+    hw_text = ", ".join(f"{k}: {v}" for k, v in hw.items() if k in ("os", "processor", "cpu_count", "ram_gb", "gpu",
+                                                                      "torch_device", "machine")) or json.dumps(hw)
     doc.lines += ["## 6. Per-stage latency", "", f"Hardware (from the run manifest): {hw_text}. Model loading is "
                   "excluded; LLM stages use the local Ollama model.", ""]
     rows = []
