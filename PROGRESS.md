@@ -534,4 +534,6 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 3. College names enter the keyword set (Tier-1 substitution changes A and κ significantly, by small amounts) — decide whether education-section ORG names should be excluded from K_res (like names in P13.2).
 4. Regenerate the Kaggle token.
 
+**Final verification (2026-10-07)** — `make lint` clean; `make test`: **434 backend + 24 frontend passed**, 0 skipped; `make coverage`: `backend/recruitbot` **98 %**, `eval/` **93 %**; `gitleaks detect --log-opts=--all`: no leaks; no public data tracked (`git ls-files data results` lists only placeholders and lexicons).
+
 **Deviations introduced**: B-Public-1 (plan: no deviations; execution notes recorded in the plan).
