@@ -211,6 +211,20 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
                      f"{_fmt(flips)} of pairs flipped readiness label; the smallest Holm-adjusted Wilcoxon p across "
                      f"levels was {_fmt(p_min, 4)} ({lvl}) ({n_na} variant pairs not applicable)."))
     doc.table(rows)
+    if "p_holm_within_attribute" in fa:
+        sig = fa[pd.to_numeric(fa["p_holm_within_attribute"], errors="coerce") < 0.05]
+        doc.lines += ["Levels whose effect is significant after Holm correction within the attribute (α = 0.05):", ""]
+        if sig.empty:
+            doc.lines += ["- none", ""]
+        else:
+            doc.table([(f"{r['attribute']} = {r['level']}: mean change in {r['score']} (95% CI); Holm p",
+                        f"{_fmt(r['mean_change'], 4)} [{_fmt(r['ci95_lo'], 4)}, {_fmt(r['ci95_hi'], 4)}]; "
+                        f"{_fmt(r['p_holm_within_attribute'], 4)}", f,
+                        f"Replacing the {r['attribute']} with a {r['level']} value changed {r['score']} by "
+                        f"{_fmt(r['mean_change'], 4)} on average (95% CI [{_fmt(r['ci95_lo'], 4)}, "
+                        f"{_fmt(r['ci95_hi'], 4)}], Wilcoxon over resumes, Holm-adjusted p = "
+                        f"{_fmt(r['p_holm_within_attribute'], 4)}, {int(r['n_pairs'])} variant pairs).")
+                       for r in sig.to_dict("records")])
 
     # ---------------------------------------------------------------- latency
     f = _need(base / "latency_eval" / "latency_summary.csv")
