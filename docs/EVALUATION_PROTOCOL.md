@@ -238,3 +238,17 @@ employment-gap effects can arise through the rules (e.g. F2) and are reported as
 **Optional subgroup analysis.** If background-questionnaire data exists, final-session outcomes are reported by
 subgroup with descriptive statistics and bootstrap CIs only for subgroups with n ≥ 10; smaller subgroups are
 reported as "too small to report". No significance tests unless pre-declared in `config/hypotheses.yaml`.
+
+## 11. Public-data evaluation (Phase P14)
+
+A fully automated evaluation on public data, run without any human labelling: the plan
+(`docs/ANALYSIS_PLAN_P14.md`) was committed before the data were downloaded and was executed unchanged. Resumes: 2,484
+PDFs of the Kaggle "Resume Dataset" (24 job categories), parsed through the normal PDF path; job postings: 30 EMSCAD
+postings (5 for each of six categories, selected by a fixed title keyword table, seed 12345). Matching: 20-resume
+pools per JD (5 same-category, 15 other), relevance = same category, nDCG@1/3/5 and Spearman with bootstrap CIs for M,
+M_weighted, TF-IDF, BM25, e5 and bge; plus the M vs M_weighted ablation, the sensitivity analysis, the counterfactual
+fairness audit on 60 resumes (5 own-category JDs each; the interview-stage check not run) and per-stage latency with
+the hardware. Not run, with reasons: NER (no qualifying public dataset), the resume and interview studies, LLM
+reliability, SUS, participant flow and the hypothesis tests (all need human participants). Run with
+`make reproduce DATA=data/eval/public`; every number the paper may use, with its file and the sentence it supports,
+and the claims the paper must not make, are in `RESULTS_FOR_PAPER.md`.

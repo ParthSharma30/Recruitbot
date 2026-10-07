@@ -498,3 +498,40 @@ statistics; tag v1.2.0 at the end. All Section 1 rules of the build spec apply.
 - Contact-section words (e.g. the city) no longer count as resume keywords (13.2).
 - A routine for processing `data/eval/withdrawal_requests.csv` (13.3).
 - pyphen used under MPL 1.1 (13.4).
+
+---
+
+# Phase P14 — Fully automated public-data evaluation (instructions given by the user in chat)
+
+**Order of work (verifiable in git):** analysis plan committed before any download (`1bb6092`, RNG clarification `39e79e2`) → pipeline code committed before any selection on real data (`d9b034a`) → download → selection → full run on a clean tree → results file.
+
+**Data** (`data/eval/public/`, git-ignored; `SOURCE.md` with licence, version = Kaggle id + last-updated date, download date, SHA-256 of all 2,486 files):
+- Resumes: Kaggle "Resume Dataset" (snehaanbhawal), 2,484 PDFs, CC0 (page and API metadata) — scraped LiveCareer example resumes; upstream rights not verifiable (disclosed).
+- Job postings: EMSCAD (Kaggle mirror shivamb), CC0 — original site unreachable on 2026-10-06 (disclosed).
+- NER: **not run** — DataTurks licence "Unknown"; MIT alternatives document neither human annotation nor source. The author delegated these three decisions; they are recorded in the plan and B-Public-1.
+- The author's Kaggle token is stored by the author in `~/.kaggle/access_token` (I created only the empty folder; I did not write the token). The token was pasted into the chat once — **it should be regenerated on Kaggle**.
+
+**Built** — `eval/public_data.py` (download via Kaggle CLI, SHA-256 `SOURCE.md`, plan-exact eligibility / JD selection / pools / fairness sample, harness layout), `eval/latency_eval.py`, `eval/results_for_paper.py`, `NOT_RUN.yaml` handling in `reproduce`, ablations' not-run path, fairness `source=public` / `pairs.csv` / `settings.yaml`, `make reproduce DATA=...`.
+
+**Selection** — 2,479 of 2,484 resumes eligible (4 without resume units, 1 invalid PDF text); 30 JDs (5 × 6 categories, no shortfall); 600 pool pairs over 527 resumes; fairness 60 resumes × 5 own-category JDs.
+
+**Run `20261006T203526Z-aacd183d`** (clean commit `8c40c11`, all 15 manifests; 13 h on the laptop, 02:05–15:09 — fairness audit 7.6 h, latency 3.5 h). Key results (all with file paths and sentences in `RESULTS_FOR_PAPER.md`, 75 numbered rows):
+- Matching nDCG@5: M 0.514 [0.418, 0.609], M_weighted 0.539, TF-IDF 0.438, BM25 0.441, e5 0.453, bge 0.447 — M highest on average, CIs overlap.
+- Ablation M_weighted − M: nDCG@5 +0.025 [−0.013, 0.061], p = 0.06; per-JD Spearman +0.024 [0.007, 0.043], p = 0.01.
+- Sensitivity: Kendall τ vs default ≥ 0.94 for α, λ, β; τ moves only the gap lists (Jaccard down to 0.44); **no pair reached "high" readiness under any γ** (finding).
+- Fairness: names not applicable for every resume (anonymous example resumes; none inserted); Tier-1 college lowers A by 0.096 [0.074, 0.119] (Holm p = 0.0007) and raises κ by 0.0016; location and gap effects not significant after Holm; no readiness flip.
+- Latency medians: parse 1.7 s, match 1.7 s, ATS rules 4.9 s, ATS with local-LLM advice 141 s, interview pool building 104 s (hardware in the manifest).
+- Not run, with reasons in the results: NER, resume study, interview study, LLM reliability, SUS, participant flow, hypothesis tests, interview parts of the ablations, fairness interview stage, Stage 5 latency.
+
+**Found and fixed during P14 (not hidden)**
+- A first full run was aborted: I edited a console print in `eval/reproduce.py` while it ran, so its manifests recorded `-dirty`. Restarted on a clean tree; results of the two runs are byte-identical where both finished (determinism check). The aborted folder is marked `_ABORTED_dirty_tree`.
+- Results-generator bugs caught by tests before use: a non-f-string placeholder, unformatted CIs, a missing signed-mean row for Holm-significant fairness effects.
+- The fail-loudly reproduce test had started to skip itself because of `data/eval/public/` (fixed in P13 acceptance).
+
+**Open questions for the authors**
+1. The title→category table admits loosely related postings (e.g. "Cleaning Consultant", a banking-recruiter posting); a stricter table would need a new plan before any rerun.
+2. No pair reached "high readiness" (CRI > 0.75) — discuss the threshold's calibration on real resumes, or report as is.
+3. College names enter the keyword set (Tier-1 substitution changes A and κ significantly, by small amounts) — decide whether education-section ORG names should be excluded from K_res (like names in P13.2).
+4. Regenerate the Kaggle token.
+
+**Deviations introduced**: B-Public-1 (plan: no deviations; execution notes recorded in the plan).

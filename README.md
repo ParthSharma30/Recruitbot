@@ -47,6 +47,10 @@ Real study data goes in `data/eval/` (git-ignored; formats in [data/eval/README.
 make reproduce    # reruns every analysis under one run_id -> results/{run_id}/ (tables, figures, manifests)
 ```
 
+Public-data evaluation (Phase P14, no human data needed): `python -m eval.public_data download` (Kaggle token
+required), `python -m eval.public_data prepare`, then `make reproduce DATA=data/eval/public`; the numbers the paper
+may use are in [RESULTS_FOR_PAPER.md](RESULTS_FOR_PAPER.md).
+
 Every script fails loudly when its data is missing; nothing is estimated or filled in. Each output carries a
 provenance line (run_id, git commit, config hash) and each run a `manifest.json` with input-file SHA-256 hashes,
 package versions, model identifiers (incl. the Ollama digest) and hardware. Procedures:

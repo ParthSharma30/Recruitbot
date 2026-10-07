@@ -1,4 +1,4 @@
-# RecruitBot — complete project overview (state as of 2026-10-06, version 1.1.0)
+# RecruitBot — complete project overview (state as of 2026-10-07, version 1.2.0 + Phase P14 evaluation)
 
 This document describes everything in the RecruitBot repository end to end: what the system does, how it is built,
 every component, the evaluation/study harness, the privacy and data rules, the release files, how it was verified,
@@ -38,7 +38,8 @@ The build followed two specification documents that are in the repo:
   planning + ANCOVA, de-identified rating packets, release files, study-data export and withdrawal).
 
 Every phase was committed separately (`phase-N: …`). Git tags (local only, nothing pushed, no remote configured):
-`v1.0.0` = end of P0–P11, `v1.1.0` = end of P12.
+`v1.0.0` = end of P0–P11, `v1.1.0` = end of P12, `v1.2.0` = end of P13. Phase P14 (public-data evaluation) is
+committed after v1.2.0 and has no tag.
 
 ---
 
@@ -357,20 +358,36 @@ endogenous; latency only with hardware; "local/offline by default", not "privacy
 
 ---
 
-## 14. Verification status (2026-10-06)
+## 14. Verification status (2026-10-07)
 
-- **Backend:** 352 tests passed (unit, property-based with Hypothesis, integration with real models and Ollama,
-  offline network-blocked session, log-hygiene test). Coverage: `backend/recruitbot` **97.99 %**, `eval/` **92.13 %**.
-  (One earlier run had a single failure caused by a native crash of Ollama's own runner; that test passed on rerun
-  and a full rerun passed.)
-- **Frontend:** 20 tests passed; TypeScript strict check clean; production build succeeds.
+- **Backend:** 433 tests passed, 0 skipped (`make test`, end of Phase P13; unit, property-based with Hypothesis,
+  integration with real models and Ollama, offline network-blocked session, log-hygiene test). Coverage:
+  `backend/recruitbot` **98 %**, `eval/` **93 %**. Ollama's model runner crashed natively during two full runs; since
+  P13 the provider retries once after an Ollama 5xx and logs it.
+- **Frontend:** 24 tests passed; TypeScript strict check clean; production build succeeds.
 - `make reproduce` without real data: power planning runs and reproduces the expected table; the pipeline then
   stops loudly at the first missing data set (correct behaviour).
 - gitleaks over the full history: no leaks. Only placeholders are tracked under `data/` and `results/`; all test
   fixtures are synthetic.
 
+**Public-data evaluation (Phase P14)** — automated, no human labels; plan committed before any download; run
+`20261006T203526Z-aacd183d` (clean commit). Every usable number, with its file and the sentence it supports, is in
+`RESULTS_FOR_PAPER.md`. Headlines (30 job postings × 20-resume pools, relevance = same resume category):
+- Matching nDCG@5: RecruitBot M 0.514 (95% CI 0.418–0.609); TF-IDF 0.438, BM25 0.441, e5 0.453, bge 0.447 — M is
+  highest on average, but the CIs overlap. Spearman ρ: M 0.328 (0.200–0.443).
+- M_weighted vs M: +0.025 nDCG@5 (CI −0.013 to 0.061, p = 0.06); +0.024 per-JD Spearman (CI 0.007 to 0.043, p = 0.01).
+- Sensitivity: α, λ, β barely change the ranking (Kendall τ ≥ 0.94); τ changes only the gap lists; **no** pair reached
+  the "high readiness" label (CRI > 0.75) under any γ.
+- Fairness (60 resumes): name variants not applicable (no names in these resumes; none inserted); replacing the
+  college by a Tier-1 institute lowered A by 0.096 points on average (Holm p = 0.0007; max single change 9.17);
+  location and gap effects not significant after Holm; no readiness label flipped.
+- Latency (16-core AMD laptop, RTX 3050 4 GB, torch on CPU): parse 1.7 s, match 1.7 s, ATS rules 4.9 s (medians);
+  with local-LLM advice 141 s; interview pool building 104 s.
+- Not run (reasons recorded): NER, resume study, interview study, LLM reliability, SUS, participant flow, hypothesis
+  tests.
+
 **Not yet verified:**
-- No real study data has been run through the evaluation scripts (none exists yet).
+- No human-participant study data has been run through the study analyses (none exists yet).
 - The P12 study-mode screens (screening, background form, new delete message) have component tests but have not
   been clicked through live in a browser (the phase-8 live run predates them).
 - Ollama crashed once on this laptop during testing (GPU memory pressure is the likely cause).

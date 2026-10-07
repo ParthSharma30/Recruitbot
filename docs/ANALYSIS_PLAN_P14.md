@@ -136,7 +136,11 @@ ATS, NER accuracy, or generalization beyond these two datasets.
 
 ## Deviations from plan
 
-(none yet)
+**None.** The plan was executed as written (checked 2026-10-07). Execution notes, which are not changes to the plan:
+
+- The first full run was **aborted** (results folder renamed `..._ABORTED_dirty_tree`, not used): a console-print change to `eval/reproduce.py` was made while it ran, so its manifests recorded a `-dirty` commit. The run was restarted on a clean tree; the reported run is **`20261006T203526Z-aacd183d`** (commit `8c40c11`, every manifest clean). Its matching scores, summary and ablation are byte-identical to the aborted run's (determinism check).
+- Some postings mapped by the fixed title table are only loosely related to the category (e.g. 'Cleaning Consultant', 'Senior Recruitment Consultant' under CONSULTANT; a banking-recruiter posting under BANKING). The table was not changed after seeing them; this is reported as a limitation.
+- No resume in the fairness sample has a PERSON name in its contact section (the LiveCareer examples are anonymous), so all 72 name variants are `not_applicable` for every resume; no name was inserted.
 
 **Clarification before any data was downloaded (2026-10-06):** the random-number use in §3–§5 was made exact
 (separate generators seeded 12345 for the JD sampling, the pools and the fairness sample; `rng.shuffle` / `rng.sample`;

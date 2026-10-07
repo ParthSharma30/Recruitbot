@@ -76,6 +76,7 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - B-Study-2. Delete vs withdraw in study mode (Phase P13.3)
 - B-Stats-3. GPL-free reliability statistics (Phase P13.4)
 - B-LLM-4. One retry after an Ollama server error (Phase P13 acceptance)
+- B-Public-1. Public-data evaluation choices (Phase P14)
 
 ---
 
@@ -396,3 +397,11 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 - **Implemented:** `OllamaProvider.complete` retries **once** after an HTTP 5xx from Ollama (2 s wait; same prompt, seed and temperature, so the retried call is equivalent). 4xx errors, connection errors (Ollama not running) and a second 5xx are not retried and still give a structured failure. Each retry is logged (no content) and recorded as `server_error_retries` in the call metadata of `llm_calls.jsonl`.
 - **Impact:** a participant's request no longer fails because of a single runner crash; nothing is hidden (the retry is logged per call). Latency of a retried call includes the wait.
 
+### B-Public-1. Public-data evaluation choices (Phase P14)
+- **Datasets** (licences read on the source pages and in the Kaggle API metadata; details, versions and SHA-256 hashes in `data/eval/public/SOURCE.md`): resumes = Kaggle "Resume Dataset" (snehaanbhawal; 2,484 PDFs; CC0 as declared by the uploader, scraped LiveCareer example resumes — upstream rights not verifiable); job postings = EMSCAD (Kaggle mirror shivamb; CC0; non-fraudulent postings only; the original site could not be reached). The author delegated the choice between these options; both caveats are disclosed in `RESULTS_FOR_PAPER.md`.
+- **NER not run:** the DataTurks resume NER dataset states its licence as "Unknown"; the MIT-licensed alternatives document neither human annotation nor the source of the resumes. Under the "human labels + clear licence" rule no dataset qualified, so no NER/parser accuracy is reported.
+- **Ground truth** is the dataset's own resume category (objective metadata) via a title→category keyword table fixed in `docs/ANALYSIS_PLAN_P14.md` before selection; one label source (`rater_id = category_label`), so Krippendorff's α is not computed. The table admits loosely related titles (reported as a limitation, not changed after seeing them).
+- **Pools:** 5 same-category + 15 other-category resumes per JD (the instructions fixed the pool size, not the split; chosen in the plan before data).
+- **Harness additions** (all tested): `data/eval/public/NOT_RUN.yaml` lets `make reproduce DATA=...` record analyses that are deliberately not run, with their reasons, while every other missing input still fails loudly; `ablations.py` records its interview parts as not run only when the interview study is listed there; `fairness_audit.py` accepts `consent.csv` rows with `source=public`, an optional `pairs.csv` (each resume scored only against the JDs of its own category) and an optional `settings.yaml` that switches the interview-stage check off with a stated reason; new `eval/latency_eval.py` (per-stage latency, one fresh session cache per pair as in the API) and `eval/public_data.py` (download, SHA-256, plan-exact selection) and `eval/results_for_paper.py` (every number read from results files).
+- **Kaggle CLI** (Apache-2.0) added as a development dependency for the download; its dependency `text-unidecode` is used under the Artistic License (see B-Stats-3).
+- **Run:** reported run `20261006T203526Z-aacd183d` (clean commit `8c40c11`); a first run was aborted because the tree was modified while it ran (see the plan's execution notes).

@@ -137,3 +137,11 @@ box (`data/eval/fairness/consent.csv`), plus public sample resumes added by the 
 
 Describe the system as "local/offline by default". Do not describe it as privacy-preserving or as providing any
 privacy guarantee.
+
+## Public evaluation data (Phase P14)
+
+`data/eval/public/` holds two public Kaggle datasets downloaded with the author's Kaggle token (the token is stored by
+the author in `~/.kaggle/access_token`, outside the repository, and was never written by RecruitBot): CC0 example
+resumes and CC0 job postings. They are git-ignored and never redistributed; `SOURCE.md` records licence, version,
+download date and the SHA-256 of every file. The example resumes contain no names; the fairness audit never inserts
+names.
