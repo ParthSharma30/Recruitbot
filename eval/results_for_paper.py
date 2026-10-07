@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -33,7 +34,7 @@ DO_NOT_CLAIM = [
     "That RecruitBot matches 'relevance' as judged by people: relevance here is the dataset's own resume category "
     "(objective metadata), a proxy for fit, assigned by category membership only.",
     "That RecruitBot is significantly better than the baselines unless a test with a confidence interval excluding "
-    "zero is reported for that specific comparison; most 95% CIs below overlap.",
+    "zero is reported for that specific comparison; most 95% CIs in section 2 overlap.",
     "Generalization beyond these two datasets (LiveCareer example resumes from a Kaggle upload; EMSCAD postings "
     "2012-2014), these six job categories, English, or this hardware.",
     "That the system is privacy-preserving or has any privacy guarantee (describe it as local/offline by default).",
@@ -43,6 +44,12 @@ DO_NOT_CLAIM = [
 
 def _fmt(v: float, d: int = 3) -> str:
     return "n/a" if v is None or pd.isna(v) else f"{float(v):.{d}f}"
+
+
+def _ci_text(value) -> str:
+    """'(-0.0156, 0.0843)' as stored by the harness -> '[-0.016, 0.084]'."""
+    nums = re.findall(r"-?\d+(?:\.\d+)?(?:[eE]-?\d+)?", str(value))
+    return f"[{_fmt(float(nums[0]))}, {_fmt(float(nums[1]))}]" if len(nums) == 2 else "n/a"
 
 
 def _ci(row) -> str:
@@ -139,7 +146,7 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
                   "test follows the harness rule (Shapiro–Wilk on the differences, then paired t or Wilcoxon).", ""]
     rows = []
     for r in a.to_dict("records"):
-        ci = r.get("ci95_mean_diff", "")
+        ci = _ci_text(r.get("ci95_mean_diff", ""))
         rows.append((f"{r['metric']}: mean difference (M_weighted − M)", f"{_fmt(r.get('mean_diff'))} (CI {ci}; "
                      f"{r.get('test', 'n/a')}, p = {_fmt(r.get('p'))})", f,
                      f"Weighting clauses by position and requirement signal changed the mean per-JD {r['metric']} by "

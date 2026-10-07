@@ -400,7 +400,7 @@ def test_results_for_paper_reads_every_number_from_files(tmp_path):
     text = R.build("rid", tmp_path / "results", pub)
     assert "run `rid`" in text and "abc123" in text and "| 1 | Resume PDFs parsed | 10 |" in text
     assert "RecruitBot M, nDCG@5 | 0.500 [0.400, 0.600]" in text
-    assert "changed the mean per-JD ndcg@5 by 0.025" in text
+    assert "changed the mean per-JD ndcg@5 by 0.025 (95% CI [-0.010, 0.060]" in text
     assert "kept nDCG@5 between 0.510 and 0.530" in text and "Sensitivity to delta was not run" in text
     assert "The name audit was not applicable for any resume (50 variant-pairs" in text
     assert "so no effect of name on A is reported" in text
