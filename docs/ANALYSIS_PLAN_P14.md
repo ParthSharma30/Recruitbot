@@ -145,3 +145,33 @@ ATS, NER accuracy, or generalization beyond these two datasets.
 **Clarification before any data was downloaded (2026-10-06):** the random-number use in §3–§5 was made exact
 (separate generators seeded 12345 for the JD sampling, the pools and the fairness sample; `rng.shuffle` / `rng.sample`;
 list orders). The rest of the plan is unchanged; at this point no dataset had been downloaded.
+
+## Additions after first run (2026-10-07, Phase P14b)
+
+Requested by the author after the results of run `20261006T203526Z-aacd183d` had been seen. They use the same data,
+selection and seeds and do not change any earlier result; they are written into the same run folder under new
+script names, each with its own manifest (git commit of the code that produced it). Fixed here before computing:
+
+1. **Random-ranking baseline (matching).** Per JD pool (N = 20 resumes, R = number with grade 1): analytic expected
+   nDCG@k under a uniformly random ranking, E[DCG@k] / IDCG@k with E[DCG@k] = Σ_{i=1..k} (R/N)·(2^1 − 1)/log2(i + 1)
+   and IDCG@k = Σ_{i=1..min(k,R)} 1/log2(i + 1) (IDCG is fixed, so the ratio of expectations is the expectation);
+   and the mean nDCG@k over 1,000 random permutations per JD (`numpy.random.default_rng(12345)`, JDs in `jd_id`
+   order), computed with the same `ndcg_at_k` as the systems. Reported for k = 1, 3, 5, averaged over JDs.
+2. **Paired comparisons M vs each baseline** (TF-IDF, BM25, e5-base-v2, bge-base-en-v1.5) on the per-JD values of
+   the first run (`matching_eval/per_jd_wide.csv`) for nDCG@5 and Spearman: per-JD difference M − baseline, mean
+   difference, percentile-bootstrap 95% CI over JDs (10,000 resamples, seed 12345), two-sided Wilcoxon signed-rank p
+   (zero differences dropped, scipy default), Holm correction across the 8 comparisons.
+3. **College-tier effect on A, explained.** For every college variant pair of the audit whose M, A, κ or CRI
+   changed (from `fairness_audit/per_pair.csv`), the base resume and the variant are rebuilt exactly as in the audit
+   (`build_variants`, `parse_text`) and the 18 criteria are recomputed for base and variant: per criterion, the
+   number and share of pairs in which x changes, and the mean and maximum contribution to ΔA
+   (w_i·Δx_i / Σw × 100). Also recorded: keywords added to / removed from K_res, changes in detected sections, word
+   count and the replaced span. Check: the recomputed ΔA must equal the audit's ΔA for every pair (|difference|
+   < 1e-9); a random sample of 100 unchanged pairs (seed 12345) is recomputed to confirm that no criterion changes
+   there either. The pair with the largest |ΔA| is shown in full.
+4. **Score distributions.** M, A and CRI for all 600 pool pairs (A without the LLM advice, as in the audit; CRI =
+   0.55·M + 0.45·A/100): min, Q1, median, Q3, max, overall and by grade (same / other category); the share of pairs
+   with CRI > 0.75; and, for the largest observed M, the A that would be needed to exceed 0.75. M is recomputed and
+   must equal the first run's M for every pair (|difference| < 1e-9).
+
+`RESULTS_FOR_PAPER.md` is regenerated with these rows added; all earlier rows stay unchanged.
