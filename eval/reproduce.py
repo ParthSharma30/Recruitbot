@@ -12,6 +12,7 @@ from . import (
     ablations,
     ats_eval,
     fairness_audit,
+    fairness_explain,
     figures,
     interview_eval,
     latency_eval,
@@ -21,6 +22,7 @@ from . import (
     ner_eval,
     participant_flow,
     power_planning,
+    score_distributions,
     sensitivity,
     stats,
     sus,
@@ -30,10 +32,10 @@ from .common import load_not_run as common_load_not_run
 from .manifest import new_run_id
 from .stats import HypothesesNotFrozenError
 
-PIPELINE = [("power_planning", power_planning.main), ("ner_eval", ner_eval.main), ("matching_eval", matching_eval.main), ("ats_eval", ats_eval.main),
+PIPELINE = [("power_planning", power_planning.main), ("ner_eval", ner_eval.main), ("matching_eval", matching_eval.main), ("score_distributions", score_distributions.main), ("ats_eval", ats_eval.main),
             ("interview_eval", interview_eval.main), ("llm_reliability", llm_reliability.main),
             ("ablations", ablations.main), ("sensitivity", sensitivity.main),
-            ("fairness_audit", fairness_audit.main), ("latency_eval", latency_eval.main), ("participant_flow", participant_flow.main), ("sus", sus.main),
+            ("fairness_audit", fairness_audit.main), ("fairness_explain", fairness_explain.main), ("latency_eval", latency_eval.main), ("participant_flow", participant_flow.main), ("sus", sus.main),
             ("stats", stats.main), ("figures", figures.main), ("make_paper_tables", make_paper_tables.main)]
 
 

@@ -31,7 +31,7 @@ from recruitbot.stage2_matcher.units import jd_clauses, resume_units
 
 from .common import DataMissingError, Run, cli, read_csv, require_dir, start_run
 from .reliability import krippendorff_alpha
-from .stats import bootstrap_ci, fisher_z_mean
+from .stats import bootstrap_ci, fisher_z_mean, holm
 
 KS = (1, 3, 5)
 E5_MODEL = "intfloat/e5-base-v2"
@@ -67,6 +67,63 @@ def ndcg_at_k(grades, scores, k: int) -> float:
     if ideal == 0:
         return float("nan")
     return _tie_averaged_dcg(gains, scores, k) / ideal
+
+
+def expected_random_ndcg(n: int, r: int, k: int) -> float:
+    """Phase P14b: analytic expected nDCG@k of a uniformly random ranking of n items, r of them relevant (grade 1):
+    every position holds a relevant item with probability r/n, and IDCG@k is fixed."""
+    if r == 0:
+        return float("nan")
+    disc = 1.0 / np.log2(np.arange(2, k + 2))
+    return float((r / n) * disc[: min(k, n)].sum() / disc[: min(k, r)].sum())
+
+
+def random_baseline(judg: pd.DataFrame, n_perm: int = 1000, seed: int = 12345) -> pd.DataFrame:
+    """Phase P14b: per JD (jd_id order) the analytic expected nDCG@k and the mean over ``n_perm`` random permutations
+    (numpy default_rng(seed)), using the consensus (median) grade per resume."""
+    rng = np.random.default_rng(seed)
+    cons = judg.groupby(["jd_id", "res_id"])["grade"].median().reset_index()
+    rows = []
+    for jd_id in sorted(cons["jd_id"].unique()):
+        g = cons.loc[cons["jd_id"] == jd_id, "grade"].to_numpy(float)
+        n, r = g.size, int((g > 0).sum())
+        sims = {k: [] for k in KS}
+        for _ in range(n_perm):
+            perm = rng.permutation(n).astype(float)
+            for k in KS:
+                sims[k].append(ndcg_at_k(g, perm, k))
+        row = {"jd_id": jd_id, "n": n, "n_relevant": r}
+        for k in KS:
+            row[f"ndcg@{k}_analytic"] = expected_random_ndcg(n, r, k)
+            row[f"ndcg@{k}_simulated"] = float(np.mean(sims[k]))
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+BASELINES = ("tfidf", "bm25", "e5", "bge")
+
+
+def paired_vs_baselines(wide: pd.DataFrame, n_resamples: int, seed: int, system: str = "mpnet_M") -> pd.DataFrame:
+    """Phase P14b: per-JD paired comparison of ``system`` against each baseline for nDCG@5 and Spearman: mean
+    difference, bootstrap 95% CI, two-sided Wilcoxon signed-rank p (zero differences dropped), Holm across all rows."""
+    rows = []
+    for metric in ("ndcg@5", "spearman"):
+        for base in BASELINES:
+            a, b = f"{metric}__{system}", f"{metric}__{base}"
+            sub = wide[[a, b]].dropna()
+            d = (sub[a] - sub[b]).to_numpy(float)
+            lo, hi = bootstrap_ci(d, n_resamples, seed)
+            nonzero = d[d != 0]
+            p = float(st.wilcoxon(nonzero).pvalue) if nonzero.size else float("nan")
+            rows.append({"metric": metric, "system": system, "baseline": base, "n_jds": int(d.size),
+                         "mean_system": float(sub[a].mean()), "mean_baseline": float(sub[b].mean()),
+                         "mean_diff": float(d.mean()), "ci95_lo": lo, "ci95_hi": hi,
+                         "n_nonzero": int(nonzero.size), "wilcoxon_p": p})
+    out = pd.DataFrame(rows)
+    ok = out["wilcoxon_p"].notna()
+    out["p_holm"] = float("nan")
+    out.loc[ok, "p_holm"] = holm(out.loc[ok, "wilcoxon_p"].tolist())
+    return out
 
 
 def tokens(text: str) -> list[str]:
@@ -230,6 +287,8 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
     run.write_csv("per_jd_wide.csv", wide)
     run.write_csv("summary.csv", summary)
     run.write_json("agreement.json", agreement(judg))
+    run.write_csv("random_baseline.csv", random_baseline(judg, 1000, rp.global_seed))  # Phase P14b
+    run.write_csv("paired_vs_baselines.csv", paired_vs_baselines(wide, rp.bootstrap_resamples, rp.global_seed))
     run.extra_models.update({"e5": E5_MODEL, "bge": BGE_MODEL, "bge_prefix": "none", "e5_prefixes": "query:/passage:"})
     run.finish()
     return run.out
