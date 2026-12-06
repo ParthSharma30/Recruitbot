@@ -73,7 +73,9 @@ def main(data_dir: Path, results_dir: Path, run_id: str | None = None, config: P
     threshold = {"threshold": thr, "gamma": gamma, "share_cri_above": float((per_pair["CRI"] > thr).mean()),
                  "max_CRI": float(per_pair["CRI"].max()), "max_M": m_max, "max_A": float(per_pair["A"].max()),
                  "A_needed_at_max_M": float((thr - gamma * m_max) / (1 - gamma) * 100),
-                 "max_CRI_possible_at_max_M_with_A_100": float(gamma * m_max + (1 - gamma))}
+                 "max_CRI_possible_at_max_M_with_A_100": float(gamma * m_max + (1 - gamma)),
+                 # Phase P15 §5: empirical percentile of the threshold (share of pairs with CRI <= threshold)
+                 "percentile_of_threshold": float((per_pair["CRI"] <= thr).mean() * 100)}
     dist = describe(per_pair, "all")
     for mask, name in ((per_pair["grade"] > 0, "relevant: same category (grade > 0)"),
                        (per_pair["grade"] == 0, "not relevant: other category (grade 0)")):

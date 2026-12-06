@@ -62,9 +62,13 @@ def _first_token(doc: Doc):
 
 
 class ATSScorer:
-    def __init__(self, cfg: AppConfig, nlp: Language):
+    def __init__(self, cfg: AppConfig, nlp: Language, cache: bool = False):
+        """``cache=True`` (batch evaluation only, Phase P15) reuses the resume-side and JD-side features computed by
+        exactly the same calls within this object; results are identical. Off by default (the API and the latency
+        evaluation measure uncached work)."""
         self.cfg = cfg
         self.nlp = nlp
+        self._cache: dict | None = {} if cache else None
         lex = cfg.ats.lexicons
         self.action_verbs = frozenset(v.lower() for v in load_lines(str(cfg.path(lex.action_verbs))))
         self.impact_verbs = frozenset(v.lower() for v in load_lines(str(cfg.path(lex.impact_verbs))))
@@ -91,14 +95,30 @@ class ATSScorer:
                 passive=any(t.dep_ in PASSIVE_DEPS for t in doc), token_seqs=doc_token_sequences(doc)))
         return feats
 
-    def keyword_sets(self, parsed: ParsedResume, jd_text: str, clauses: list[JDClause]) -> tuple[set[str], set[str]]:
+    def _memo(self, key: tuple, compute):
+        if self._cache is None:
+            return compute()
+        if key not in self._cache:
+            if len(self._cache) > 4096:
+                self._cache.clear()
+            self._cache[key] = compute()
+        return self._cache[key]
+
+    def _k_jd(self, jd_text: str, clauses: list[JDClause]) -> set[str]:
         lo_hi = tuple(self.cfg.ats.noun_chunk_token_range)
         jd_doc = self.nlp(nfkc(jd_text))
         clause_docs = list(self.nlp.pipe([c.text for c in clauses]))
+        return keyword_set([jd_doc], clause_docs, self.generic, lo_hi)
+
+    def _k_res(self, parsed: ParsedResume) -> set[str]:
+        lo_hi = tuple(self.cfg.ats.noun_chunk_token_range)
         res_doc = self.nlp(keyword_source_text(parsed, self.nlp))  # Phase P13.2: no contact section, names or contact details
-        k_jd = keyword_set([jd_doc], clause_docs, self.generic, lo_hi)
-        k_res = keyword_set([res_doc], [res_doc], self.generic, lo_hi)
-        return k_jd, k_res
+        return keyword_set([res_doc], [res_doc], self.generic, lo_hi)
+
+    def keyword_sets(self, parsed: ParsedResume, jd_text: str, clauses: list[JDClause]) -> tuple[set[str], set[str]]:
+        k_jd = self._memo(("k_jd", jd_text, tuple(c.text for c in clauses)), lambda: self._k_jd(jd_text, clauses))
+        k_res = self._memo(("k_res", parsed.model_dump_json()), lambda: self._k_res(parsed))
+        return set(k_jd), set(k_res)
 
     def prepare(self, parsed: ParsedResume, jd_text: str, clauses: list[JDClause],
                 job_title: str | None) -> ATSInputs:
@@ -116,7 +136,8 @@ class ATSScorer:
                 resume_titles.append(first_line)
         names = candidate_name_tokens(parsed)  # Phase P13.2: the candidate's name never counts for K3 either
         resume_titles = [t for t in (remove_name_tokens(t, names) for t in resume_titles) if t]
-        return ATSInputs(parsed=parsed, bullets=self.bullet_features(bullets), job_title=title,
+        feats = self._memo(("bullets", tuple(bullets)), lambda: self.bullet_features(bullets))
+        return ATSInputs(parsed=parsed, bullets=list(feats), job_title=title,
                          resume_titles=resume_titles, K_JD=k_jd, K_res=k_res, synonyms=self.synonyms,
                          action_verbs=self.action_verbs, impact_verbs=self.impact_verbs)
 

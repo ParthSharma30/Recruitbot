@@ -117,7 +117,7 @@ class JDCandidate:
     text: str
 
 
-def jd_candidates(postings: pd.DataFrame) -> tuple[list[JDCandidate], pd.DataFrame]:
+def jd_candidates(postings: pd.DataFrame, categorize=None) -> tuple[list[JDCandidate], pd.DataFrame]:
     """Plan §3 filters except K >= 3 (needs the NLP pipeline). Returns candidates and a log of every posting."""
     log, cands, seen = [], [], set()
     for row in postings.sort_values("job_id").to_dict("records"):
@@ -130,7 +130,7 @@ def jd_candidates(postings: pd.DataFrame) -> tuple[list[JDCandidate], pd.DataFra
             log.append({"job_id": jid, "status": "excluded", "reason": "duplicate of a smaller job_id"})
             continue
         seen.add(key)
-        cats = title_categories(str(row.get("title") or ""))
+        cats = (categorize or title_categories)(str(row.get("title") or ""))
         if not cats:
             log.append({"job_id": jid, "status": "excluded", "reason": "title matches no category"})
             continue

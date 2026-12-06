@@ -273,11 +273,11 @@ def ranks(scores: dict[str, float]) -> dict[str, int]:
     return {i: int(x) for i, x in zip(ids, r, strict=True)}
 
 
-def summarize(per_pair: pd.DataFrame, run: Run) -> pd.DataFrame:
+def summarize(per_pair: pd.DataFrame, run: Run, attributes: tuple[str, ...] = ATTRIBUTES) -> pd.DataFrame:
     rp = run.cfg.reproducibility
     ok = per_pair[per_pair["status"] == "ok"]
     rows = []
-    for attr in ATTRIBUTES:
+    for attr in attributes:
         sub_attr = ok[ok["attribute"] == attr]
         idx_start = len(rows)
         for level in dict.fromkeys(per_pair.loc[per_pair["attribute"] == attr, "level"]):

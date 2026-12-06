@@ -1,6 +1,11 @@
 # RecruitBot Makefile. Recipes are kept shell-agnostic (they run under sh or cmd.exe).
 # On Windows, GNU make can be provided by MinGW's mingw32-make (see docs/REPRODUCIBILITY.md).
 
+# Every table and figure of the paper from the downloaded public data (Phase P15); P14_RUN=<id> reuses a P14 run
+.PHONY: paper
+paper:
+	uv run python -m eval.paper_all $(if $(P14_RUN),--p14-run $(P14_RUN),)
+
 .PHONY: setup setup-python setup-frontend models check-env test test-fast test-ci coverage lint run reproduce frontend-test clean-results-check
 
 setup: setup-python models setup-frontend

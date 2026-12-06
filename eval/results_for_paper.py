@@ -80,7 +80,8 @@ def _need(path: Path) -> Path:
     return path
 
 
-def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path = PUBLIC_DIR) -> str:
+def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path = PUBLIC_DIR,
+          p15_run: str | None = None, p15_unique_run: str | None = None, p15_dir: Path | None = None) -> str:
     base = Path(results_dir) / run_id
     if not base.is_dir():
         raise DataMissingError(f"results run {base} not found")
@@ -255,6 +256,8 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
                for r in pp.to_dict("records")])
 
     _additions_p14b(doc, base)
+    if p15_run:
+        _p15(doc, Path(results_dir), run_id, p15_run, p15_unique_run, p15_dir or REPO_ROOT / 'data' / 'eval' / 'public_p15')
 
     # ---------------------------------------------------------------- not run
     doc.lines += ["## 8. Not run (recorded in the results, with reasons)", ""]
@@ -272,8 +275,38 @@ def build(run_id: str, results_dir: Path = DEFAULT_RESULTS_DIR, public_dir: Path
     lm_extra = lm.get("extra", {})
     doc.lines += [f"- `latency_eval` Stage 5 — {lm_extra.get('stage5_feedback', 'n/a')}", ""]
 
-    doc.lines += ["## 9. Claims the paper must NOT make", ""] + [f"- {c}" for c in DO_NOT_CLAIM] + [""]
+    if p15_run:
+        pb = Path(results_dir) / p15_run
+        doc.lines += ["", "Phase P15 (run `" + p15_run + "`):", ""]
+        for p in sorted(pb.glob("*/not_run.json")):
+            doc.lines.append(f"- `{p.parent.name}` (P15 benchmark) — {json.loads(p.read_text(encoding='utf-8'))['reason']}")
+        sj = (p15_dir or REPO_ROOT / "data" / "eval" / "public_p15") / "selection" / "summary.json"
+        if sj.is_file():
+            s15 = json.loads(sj.read_text(encoding="utf-8"))
+            if s15["unique_pools"].get("status") != "possible":
+                doc.lines.append("- Unique-resume pools — not possible: " + json.dumps(s15["unique_pools"]))
+            for c in s15["categories_dropped"]:
+                doc.lines.append(f"- Category {c} — dropped: fewer than 10 eligible postings")
+        na = pb / "fairness_p15" / "not_applied_attributes.json"
+        if na.is_file():
+            for k, v in json.loads(na.read_text(encoding="utf-8")).items():
+                doc.lines.append(f"- Fairness attribute `{k}` — not applied: {v}")
+        doc.lines.append("- Readiness threshold — not recalibrated: no human data (plan §5)")
+        doc.lines.append("")
+    claims = DO_NOT_CLAIM + (DO_NOT_CLAIM_P15 if p15_run else [])
+    doc.lines += ["## 9. Claims the paper must NOT make", ""] + [f"- {c}" for c in claims] + [""]
     return "\n".join(doc.lines) + "\n"
+
+
+DO_NOT_CLAIM_P15 = [
+    "That RecruitBot is fair with respect to gender, region, age or any protected attribute in general: the audit "
+    "covers 60 anonymous example resumes, deterministic text substitutions/insertions only (names are inserted, not "
+    "naturally present), and attributes listed as 'not applied' were not tested.",
+    "That an absent effect of an inserted name shows name-blindness in real use: since P13.2 the candidate's name is "
+    "removed from the keyword set by design, so a zero effect there is expected by construction.",
+    "Per-category superiority: each category has only 10 postings; the per-category CIs are wide.",
+    "That the readiness threshold (CRI > 0.75) is calibrated or validated: it was not recalibrated (no human data).",
+]
 
 
 def _commit(path: Path) -> str:
@@ -370,15 +403,222 @@ def _additions_p14b(doc: Doc, base: Path) -> None:
         doc.table(rows)
 
 
+def _plan_commit(rel: str) -> str:
+    import subprocess
+
+    try:
+        out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%h", "--", rel], cwd=REPO_ROOT,
+                             capture_output=True, text=True, check=True).stdout.split()
+        return out[-1] if out else "not committed"
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def _sys(name: str) -> str:
+    return {**SYSTEM_NAMES, "random_analytic": "Random ranking (analytic)"}.get(name, name)
+
+
+def _p15(doc: Doc, results_dir: Path, p14_run: str, run: str, unique_run: str | None, p15_dir: Path) -> None:
+    base = results_dir / run
+    st = base / "p15_stats"
+    sel = p15_dir / "selection"
+    plan = _plan_commit("docs/ANALYSIS_PLAN_P15.md")
+    doc.lines += ["## P15. Second revision (IEEE Internet Computing IC-2026-08-0123.R1)", "",
+                  f"Plan `docs/ANALYSIS_PLAN_P15.md` committed before any P15 analysis at commit **`{plan}`**. P15 run "
+                  f"`{run}` (commit `{_commit(base / 'matching_eval' / 'manifest.json')}`)"
+                  + (f", unique-resume pools run `{unique_run}`" if unique_run else "")
+                  + f". The P14 rows above (run `{p14_run}`) are unchanged.", ""]
+
+    # ---------------------------------------------------------------- P15-1
+    summ = json.loads(_need(sel / "summary.json").read_text(encoding="utf-8"))
+    cc = pd.read_csv(_need(sel / "category_counts.csv"))
+    doc.lines += ["### P15-1. Larger matching benchmark", ""]
+    rows = [(f"Category {r['category']}: candidate / eligible (K ≥ 3) postings; kept",
+             f"{int(r['candidates'])} / {int(r['eligible_K>=3'])}; {'kept' if r['kept'] else 'dropped'}",
+             sel / "category_counts.csv",
+             f"With the fixed title-keyword table, {r['category']} had {int(r['eligible_K>=3'])} eligible genuine "
+             f"EMSCAD postings and was {'kept (10 sampled)' if r['kept'] else 'dropped (fewer than 10)'}.")
+            for r in cc.to_dict("records")]
+    ru = summ["reuse"]
+    rows.append(("Benchmark size: categories kept / tried; postings; pairs", f"{len(summ['categories_kept'])} / "
+                 f"{summ['categories_tried']}; {summ['postings_selected']}; {ru['pairs']}", sel / "summary.json",
+                 f"The benchmark has {summ['postings_selected']} postings in {len(summ['categories_kept'])} of "
+                 f"{summ['categories_tried']} categories tried, with {ru['pairs']} resume-posting pairs; "
+                 f"{summ['postings_also_in_p14']} postings also appear in the 30-posting P14 benchmark."))
+    rows.append(("Resume reuse across pools: distinct resumes; reused; appearances min / median / max",
+                 f"{ru['distinct_resumes']}; {ru['reused_resumes']}; {ru['appearances_min']} / "
+                 f"{ru['appearances_median']:g} / {ru['appearances_max']}", sel / "summary.json",
+                 f"The pools use {ru['distinct_resumes']} distinct resumes; {ru['reused_resumes']} appear in more "
+                 f"than one pool (at most {ru['appearances_max']} times)."))
+    up = summ["unique_pools"]
+    rows.append(("Unique-resume sensitivity check", up.get("status", "n/a") + (
+        "" if up.get("status") == "possible" else f" ({up.get('step')}: needed {up.get('needed')}, available "
+                                                   f"{up.get('available_unused')})"), sel / "summary.json",
+                 "A sensitivity check with every resume used in at most one pool was "
+                 + ("run (results below)." if up.get("status") == "possible" else
+                    f"not possible: the greedy allocation ran out of unused resumes at the {up.get('step')} step.")))
+    doc.table(rows)
+    f = _need(base / "matching_eval" / "summary.csv")
+    m = read_results_csv(f)
+    rb = read_results_csv(_need(base / "matching_eval" / "random_baseline.csv"))
+    n_jd = int(m["n_jds"].max())
+    rows = []
+    for sysname, label in SYSTEM_NAMES.items():
+        vals = "; ".join(f"{mlab} {_fmt(r['value'])} {_ci(r)}" for mlab, r in (
+            (mlab, m[(m["system"] == sysname) & (m["metric"] == met)].iloc[0])
+            for met, mlab in (("ndcg@1", "nDCG@1"), ("ndcg@3", "nDCG@3"), ("ndcg@5", "nDCG@5"),
+                              ("spearman_fisher_z", "Spearman"))))
+        rows.append((f"P15 benchmark, {label}: nDCG@1/3/5 and Spearman [95% CI]", vals, f,
+                     f"On the {n_jd}-posting benchmark, {label} reached {vals}."))
+    rows.append(("P15 benchmark, random ranking: expected nDCG@1/3/5 (analytic / 1,000 permutations)",
+                 "; ".join(f"@{k} {_fmt(rb[f'ndcg@{k}_analytic'].mean())} / {_fmt(rb[f'ndcg@{k}_simulated'].mean())}"
+                           for k in (1, 3, 5)), base / "matching_eval" / "random_baseline.csv",
+                 "A random ranking of the same pools would reach an expected nDCG@5 of "
+                 f"{_fmt(rb['ndcg@5_analytic'].mean())}."))
+    doc.lines += [f"**Table P15-1a. {n_jd}-posting benchmark (separate from the 30-posting P14 table).**", ""]
+    doc.table(rows)
+    pc_path = st / "p15_per_category.csv"
+    if pc_path.is_file():
+        pc = read_results_csv(pc_path)
+        rows = []
+        for cat, g in pc[pc["metric"] == "ndcg@5"].groupby("category", sort=True):
+            vals = "; ".join(f"{_sys(r['system'])} {_fmt(r['value'])} {_ci(r)}" for r in g.to_dict("records"))
+            rows.append((f"{cat}: nDCG@5 per system [95% CI] (n = {int(g['n_postings'].max())} postings)", vals,
+                         pc_path, f"For {cat} postings, nDCG@5 was: {vals}."))
+        doc.lines += ["**Table P15-1b. nDCG@5 per category** (all metrics per category in the file).", ""]
+        doc.table(rows)
+    if unique_run:
+        fu = results_dir / unique_run / "matching_eval" / "summary.csv"
+        if fu.is_file():
+            mu = read_results_csv(fu)
+            doc.lines += ["**Table P15-1c. Unique-resume pools (sensitivity check).**", ""]
+            doc.table([(f"Unique pools, {label}: nDCG@5 [95% CI]",
+                        f"{_fmt(r['value'])} {_ci(r)}", fu,
+                        f"With every resume used at most once, {label} reached nDCG@5 {_fmt(r['value'])} {_ci(r)}.")
+                       for sysname, label in SYSTEM_NAMES.items()
+                       for r in [mu[(mu["system"] == sysname) & (mu["metric"] == "ndcg@5")].iloc[0]]])
+
+    # ---------------------------------------------------------------- P15-2
+    doc.lines += ["### P15-2. Paired comparisons, ablation, power", "",
+                  "Wilcoxon signed-rank (two-sided, zero differences dropped); Holm across the 8 baseline comparisons "
+                  "of a benchmark and across the 4 ablation metrics; rank-biserial r and Cohen's d_z; bootstrap 95% CI "
+                  "of the per-posting mean difference. Power: α = 0.05/8 per comparison, 80%, paired t ÷ 0.864 "
+                  "(Wilcoxon).", ""]
+    for bench, label in (("p14", "30-posting P14 benchmark"), ("p15", f"{n_jd}-posting P15 benchmark"),
+                         ("p15_unique", "P15 unique-resume pools")):
+        cf = st / f"{bench}_comparisons.csv"
+        if not cf.is_file():
+            continue
+        comp, abl, pw = (read_results_csv(st / f"{bench}_{k}.csv") for k in ("comparisons", "ablation", "power"))
+        rows = [(f"{label}: {r['comparison']}, {r['metric']} — mean diff [95% CI]; p; Holm p; r_rb; d_z",
+                 f"{_fmt(r['mean_diff'])} [{_fmt(r['ci95_lo'])}, {_fmt(r['ci95_hi'])}]; {_fmt(r['wilcoxon_p'])}; "
+                 f"{_fmt(r['p_holm'])}; {_fmt(r['rank_biserial_r'])}; {_fmt(r['cohens_dz'])}", cf,
+                 f"On the {label}, {r['comparison'].replace(' - ', ' minus ')} in {r['metric']} was "
+                 f"{_fmt(r['mean_diff'])} per posting (95% CI [{_fmt(r['ci95_lo'])}, {_fmt(r['ci95_hi'])}]; Wilcoxon "
+                 f"p = {_fmt(r['wilcoxon_p'])}, Holm-adjusted p = {_fmt(r['p_holm'])}; rank-biserial r = "
+                 f"{_fmt(r['rank_biserial_r'])}, d_z = {_fmt(r['cohens_dz'])}).")
+                for r in pd.concat([comp, abl]).to_dict("records")]
+        rows += [(f"{label}: power, {r['comparison']}, {r['metric']} — postings needed for 80%; MDD at n achieved",
+                  f"{_fmt(r['postings_needed_80pct'], 0) if pd.notna(r['postings_needed_80pct']) else 'not finite'}; "
+                  f"{_fmt(r['min_detectable_mean_diff'])} (n = {int(r['postings_achieved'])})", st / f"{bench}_power.csv",
+                  f"Given the observed per-posting SD of the differences ({_fmt(r['observed_sd_diff'])}), detecting the "
+                  f"observed difference with 80% power at α = {_fmt(r['alpha_per_test'], 5)} would need "
+                  + (f"{int(r['postings_needed_80pct'])} postings" if pd.notna(r['postings_needed_80pct'])
+                     else "an unbounded number of postings (observed difference 0)")
+                  + f"; with {int(r['postings_achieved'])} postings the minimum detectable difference is "
+                  f"{_fmt(r['min_detectable_mean_diff'])}.") for r in pw.to_dict("records")]
+        doc.table(rows)
+
+    # ---------------------------------------------------------------- P15-3
+    md = REPO_ROOT / "docs" / "P15_METHODS_DETAILS.md"
+    doc.lines += ["### P15-3. Method details (quoted from `docs/P15_METHODS_DETAILS.md`)", ""]
+    if md.is_file():
+        body = md.read_text(encoding="utf-8").split("\n", 1)[1]
+        doc.lines += [ln.replace("## ", "#### ", 1) if ln.startswith("## ") else ln for ln in body.splitlines()] + [""]
+    else:
+        doc.lines += ["not generated: run `python -m eval.p15_docs`", ""]
+
+    # ---------------------------------------------------------------- P15-4
+    fa = base / "fairness_p15" / "attribute_summary.csv"
+    doc.lines += ["### P15-4. Extended fairness audit (60 resumes × 5 own-category postings)", ""]
+    if fa.is_file():
+        a = read_results_csv(fa)
+        rows = []
+        for r in a.to_dict("records"):
+            if not r["pairs_tested"]:
+                rows.append((f"{r['attribute']}: {r['score']}", f"not applicable ({int(r['pairs_not_applicable'])} "
+                             "variant pairs)", fa, f"The {r['attribute']} variants could not be applied to any resume, "
+                             f"so no effect on {r['score']} is reported."))
+                continue
+            rows.append((f"{r['attribute']}: {r['score']} — largest |Δ|; mean Δ [95% CI]; smallest Holm p (level, raw p); "
+                         "max flip share; tested / not applicable",
+                         f"{_fmt(r['largest_abs_change'], 4)}; {_fmt(r['mean_change'], 4)} [{_fmt(r['ci95_lo'], 4)}, "
+                         f"{_fmt(r['ci95_hi'], 4)}]; {_fmt(r['min_p_holm'], 4)} ({r['min_p_holm_level'] or 'n/a'}, "
+                         f"{_fmt(r['wilcoxon_p_at_that_level'], 4)}); {_fmt(r['share_readiness_flip_max'])}; "
+                         f"{int(r['pairs_tested'])} / {int(r['pairs_not_applicable'])}", fa,
+                         f"Changing {r['attribute']} changed {r['score']} by at most {_fmt(r['largest_abs_change'], 4)} "
+                         f"(mean {_fmt(r['mean_change'], 4)}, 95% CI [{_fmt(r['ci95_lo'], 4)}, {_fmt(r['ci95_hi'], 4)}]) "
+                         f"over {int(r['pairs_tested'])} variant pairs; the smallest Holm-adjusted p across levels was "
+                         f"{_fmt(r['min_p_holm'], 4)}; at most {_fmt(r['share_readiness_flip_max'])} of pairs flipped "
+                         f"readiness ({int(r['pairs_not_applicable'])} not applicable)."))
+        doc.table(rows)
+        sm = read_results_csv(base / "fairness_p15" / "summary.csv")
+        sig = sm[pd.to_numeric(sm.get("p_holm_within_attribute"), errors="coerce") < 0.05]
+        doc.lines += ["Levels significant after Holm within the attribute (α = 0.05):", ""]
+        if sig.empty:
+            doc.lines += ["- none", ""]
+        else:
+            doc.table([(f"{r['attribute']} = {r['level']}: mean Δ{r['score']} [95% CI]; Holm p",
+                        f"{_fmt(r['mean_change'], 4)} [{_fmt(r['ci95_lo'], 4)}, {_fmt(r['ci95_hi'], 4)}]; "
+                        f"{_fmt(r['p_holm_within_attribute'], 4)}", base / "fairness_p15" / "summary.csv",
+                        f"The {r['attribute']} variant {r['level']} changed {r['score']} by {_fmt(r['mean_change'], 4)} on "
+                        f"average (95% CI [{_fmt(r['ci95_lo'], 4)}, {_fmt(r['ci95_hi'], 4)}], Holm-adjusted p = "
+                        f"{_fmt(r['p_holm_within_attribute'], 4)}).") for r in sig.to_dict("records")])
+    else:
+        doc.lines += ["not run: `eval.fairness_p15` has not produced results for this run", ""]
+
+    # ---------------------------------------------------------------- P15-5
+    sd = base / "score_distributions"
+    doc.lines += ["### P15-5. Readiness threshold (not recalibrated)", ""]
+    if (sd / "cri_threshold.json").is_file():
+        thr = json.loads((sd / "cri_threshold.json").read_text(encoding="utf-8"))
+        dist = read_results_csv(sd / "distributions.csv")
+        r = dist[(dist["group"] == "all") & (dist["score"] == "CRI")].iloc[0]
+        doc.table([("CRI over all P15 pairs: min / Q1 / median / Q3 / max (n)",
+                    f"{_fmt(r['min'])} / {_fmt(r['q1'])} / {_fmt(r['median'])} / {_fmt(r['q3'])} / {_fmt(r['max'])} "
+                    f"(n = {int(r['n'])})", sd / "distributions.csv",
+                    f"On the P15 benchmark CRI ranged from {_fmt(r['min'])} to {_fmt(r['max'])} (median "
+                    f"{_fmt(r['median'])})."),
+                   ("Empirical percentile of CRI = 0.75; share of pairs above", f"{_fmt(thr['percentile_of_threshold'], 1)}; "
+                    f"{_fmt(thr['share_cri_above'])}", sd / "cri_threshold.json",
+                    f"The threshold 0.75 lies at the {_fmt(thr['percentile_of_threshold'], 1)}th percentile of the "
+                    f"observed CRI distribution ({_fmt(thr['share_cri_above'])} of pairs exceed it); it was not "
+                    "recalibrated because no human data exist.")])
+    else:
+        doc.lines += ["not run: score_distributions missing for this run", ""]
+
+    # ---------------------------------------------------------------- P15-6
+    rr = REPO_ROOT / "docs" / "PUBLIC_RELEASE_REPORT.md"
+    doc.lines += ["### P15-6. Repository readiness for a public link (quoted from `docs/PUBLIC_RELEASE_REPORT.md`)", ""]
+    if rr.is_file():
+        body = rr.read_text(encoding="utf-8").split("\n", 1)[1]
+        doc.lines += [ln.replace("## ", "#### ", 1) if ln.startswith("## ") else ln for ln in body.splitlines()] + [""]
+    else:
+        doc.lines += ["not generated: run `python -m eval.release_check`", ""]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
     ap.add_argument("--public-dir", type=Path, default=PUBLIC_DIR)
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "RESULTS_FOR_PAPER.md")
+    ap.add_argument("--p15-run", default=None)
+    ap.add_argument("--p15-unique-run", default=None)
+    ap.add_argument("--p15-dir", type=Path, default=None)
     a = ap.parse_args(argv)
     try:
-        text = build(a.run_id, a.results_dir, a.public_dir)
+        text = build(a.run_id, a.results_dir, a.public_dir, a.p15_run, a.p15_unique_run, a.p15_dir)
     except DataMissingError as exc:
         print(exc.code, file=sys.stderr)
         return 2
