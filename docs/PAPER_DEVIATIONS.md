@@ -409,3 +409,10 @@ Section 19. Part B lists deviations and interpretation decisions introduced duri
 
 ### B-Public-2. Phase P14b additions
 - Requested by the author **after** the first-run results were seen; specified in a dated plan section before computing and run on the same data and seeds. Score distributions are reported by relevance (grade > 0 vs 0), identical to same/other category for these 0/1 labels. Matching additions for the existing run come from `eval/matching_addons.py` (the same functions are now part of `matching_eval`). The college-effect analysis recomputes the 250 changed pairs plus a random sample of 100 unchanged ones (not all 2,655), as fixed in the plan. The explanation of the largest change (a keyword outside the institution name dropping out) is an inference consistent with the P12.1 noun-chunking finding, worded as such.
+
+### B-Public-3. Phase P15 (second revision)
+- Plan `docs/ANALYSIS_PLAN_P15.md` committed before any analysis (`5541b44`); code committed before the run (`80287bd`); reported run `20261208T061358Z-a9fef9cf` (clean tree).
+- Larger benchmark: 24-row title table (rows 1-6 = P14), 21 categories kept, 210 postings, none shared with P14; pools of 5 + 15 reuse resumes (2,032 distinct resumes over 4,200 pairs, max 7 appearances). Unique pools were not possible and are reported as such.
+- Extended fairness audit on the P14 fairness sample; attributes the resumes do not contain (race/ethnicity, religion, caste, disability, marital status, nationality/visa, date of birth, photograph) are listed as not applied, with reasons, rather than inserted.
+- Opt-in ATS feature cache (`ATSScorer(cache=True)`) used for speed in the fairness extension; a test checks it gives identical scores.
+- Readiness threshold not recalibrated (no human data).

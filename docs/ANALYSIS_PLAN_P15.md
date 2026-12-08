@@ -129,4 +129,10 @@ infeasible, each with its reason.
 
 ## Deviations from plan
 
-(none yet)
+None in the analysis. Execution notes (2026-12-08):
+- An earlier launch of `make paper` ended without output (the process did not survive); nothing from it was used.
+  The reported run `20261208T061358Z-a9fef9cf` was started from the clean commit `80287bd`; all 19 result manifests
+  record that commit without `-dirty`.
+- Unique-resume pools were not possible (greedy allocation ran out at the same-category step: BPO, posting
+  `emscad_3121`, 2 unused resumes for 5 needed), so the unique sensitivity check is reported as not possible (§1).
+- 21 of 24 categories kept (AVIATION, FITNESS, AGRICULTURE dropped: fewer than 10 eligible postings); 210 postings.

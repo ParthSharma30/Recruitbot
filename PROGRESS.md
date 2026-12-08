@@ -550,3 +550,14 @@ consistency checks passed (see the plan's execution note). New rows 76–103 in 
 **Verification (kept minimal at the author's request to save credits):** P14b unit and model tests (`test_p14b_additions.py`, 5 passed) and the generator tests pass; lint clean. **The full `make test` / `make coverage` gate was not re-run after P14b** (last full gate: end of Phase P14, all green).
 
 **Open question** — the K4 effect (keywords from the education section count as matched but not "in bullets") suggests excluding education-section institution names from K_res, like names in P13.2; this would change A for all resumes and needs the authors' decision and a new run.
+
+## Phase P15 — Second revision (IC-2026-08-0123.R1)
+
+Plan committed first (`5541b44`); code (`80287bd`, tests passing); run `20261208T061358Z-a9fef9cf` via `make paper` (clean tree, exit 0). New sections P15-1 to P15-6 in `RESULTS_FOR_PAPER.md`; generated `docs/P15_METHODS_DETAILS.md`, `docs/PUBLIC_RELEASE_REPORT.md`, `eval/selections/*.csv` (IDs only).
+- Benchmark: 21 of 24 categories, 210 postings, 4,200 pairs. nDCG@5: M 0.482, M_weighted 0.487, bge 0.480, e5 0.451, TF-IDF 0.443, BM25 0.430.
+- M vs baselines (Holm over 8): nDCG@5 significant vs BM25 only (p_holm 0.012); Spearman significant vs TF-IDF, BM25, e5; not vs bge on either metric. Effect sizes small (d_z ≤ 0.34).
+- Ablation M_weighted − M: Holm p 0.047 for nDCG@1 and Spearman, not for nDCG@3/5.
+- Power: 80% power at α = 0.05/8 needs d_z ≥ 0.27 with 210 postings (min detectable nDCG@5 difference ≈ 0.05-0.07).
+- Fairness extension: no readiness flips for any attribute; small but Holm-significant shifts in A/κ/CRI for inserted names (mean A +0.75, CRI +0.003); gender terms and age proxy: no significant change; indirect proxies found in only 15 of 600 pairs (no change).
+- CRI: max 0.596 over 4,200 pairs; 0.75 is at the 100th percentile (no pair exceeds it).
+- Unique-resume pools not possible; release report: gitleaks clean (46 commits), 0 data files ever committed; must-change items listed.
