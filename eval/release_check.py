@@ -102,6 +102,10 @@ def checks(root: Path = REPO_ROOT) -> list[dict]:
     ]
 
 
+# The author decided (2026-12-19) that the commit e-mail address may be public; the history is pushed unchanged.
+EMAILS_PUBLIC_APPROVED = True
+
+
 def report(gitleaks: Path | None) -> str:
     rows = checks()
     hist = history_files()
@@ -120,7 +124,7 @@ def report(gitleaks: Path | None) -> str:
             must.append(f"Add: {r['item']} ({r['where']}).")
     if "REPLACE-WITH-ORG" in cff:
         must.append("Replace the placeholder repository URL in `CITATION.cff` and `docs/PAPER_TEXT_SNIPPETS.md`.")
-    if emails:
+    if emails and not EMAILS_PUBLIC_APPROVED:
         must.append(f"Decide whether the {len(emails)} author/committer e-mail address(es) recorded in every commit may "
                     "become public (otherwise rewrite them, e.g. git filter-repo --mailmap, or publish a squashed "
                     "history).")
@@ -140,6 +144,8 @@ def report(gitleaks: Path | None) -> str:
               "- the public datasets (`data/eval/public*`) and `results/` are git-ignored and were never committed"
               if not any(p.startswith(("data/eval/public", "results/")) and p not in ALLOWED_DATA for p in hist)
               else "- **some public-data or results files appear in the history (see above)**", "",
+              f"- author/committer e-mail addresses in the history: {len(emails)}"
+              + ("; the author approved making them public" if EMAILS_PUBLIC_APPROVED else ""), "",
               "## Must change before a public link", ""] + [f"{i}. {m}" for i, m in enumerate(must, 1)] + [""]
     return "\n".join(lines)
 

@@ -12,8 +12,8 @@ authors:
 version: "1.2.0"
 date-released: "2026-10-06"
 license: Apache-2.0
-# Placeholder: replace with the public repository URL (and add a DOI once archived, e.g. on Zenodo).
-repository-code: "https://github.com/REPLACE-WITH-ORG/recruitbot"
+# Add a DOI once archived (e.g. on Zenodo).
+repository-code: "https://github.com/mainyahakarajahoon/recruitbot"
 keywords:
   - resume parsing
   - semantic matching

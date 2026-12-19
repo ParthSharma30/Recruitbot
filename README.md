@@ -1,5 +1,7 @@
 # RecruitBot
 
+[![ci](https://github.com/mainyahakarajahoon/recruitbot/actions/workflows/ci.yml/badge.svg)](https://github.com/mainyahakarajahoon/recruitbot/actions/workflows/ci.yml)
+
 RecruitBot is a five-stage NLP pipeline for resume evaluation and adaptive mock interviews, plus the evaluation
 and study harness that produces every number reported in the accompanying paper.
 
@@ -28,6 +30,7 @@ session. This software offers no formal privacy guarantee; see [docs/DATA_HANDLI
 ## Quick start
 
 ```bash
+git clone https://github.com/mainyahakarajahoon/recruitbot.git && cd recruitbot
 make setup        # locked Python deps, models (spaCy, embeddings, roberta-large, e5, bge, Llama 3), frontend, git hooks
 make check-env    # PASS/FAIL for Python, every package, spaCy model, Ollama, Llama model
 make test         # backend (unit, property, integration with Ollama) + frontend component tests
