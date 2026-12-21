@@ -32,9 +32,9 @@ tooling for two human-participant studies (a resume study and a four-visit inter
 - **Local/offline by default**: a local Llama 3 model via Ollama. OpenAI is used only if a key is configured **and**
   the user explicitly enables it for that session. The software makes **no formal privacy guarantee**.
 
-The build followed two specification documents that are in the repo:
-- `RECRUITBOT_BUILD_SPEC.md` — phases P0–P11 (the original build).
-- `RECRUITBOT_ADDENDUM_SPEC.md` — phase P12 (items 12.1–12.7: fairness audit, participants/screening/flow, power
+The build followed two internal specification documents (not part of the public repository):
+- the build specification — phases P0–P11 (the original build).
+- the addendum specification — phase P12 (items 12.1–12.7: fairness audit, participants/screening/flow, power
   planning + ANCOVA, de-identified rating packets, release files, study-data export and withdrawal).
 
 Every phase was committed separately (`phase-N: …`). Git tags (local only, nothing pushed, no remote configured):
@@ -69,7 +69,6 @@ All Hugging Face models are pinned to exact revisions and loaded offline (`HF_HU
 ## 3. Repository layout
 
 ```
-RECRUITBOT_BUILD_SPEC.md, RECRUITBOT_ADDENDUM_SPEC.md   the two specifications
 README.md, PROGRESS.md                                  user guide; build log per phase with test results and open questions
 LICENSE (Apache-2.0), NOTICE, THIRD_PARTY_NOTICES.md, CITATION.cff, licenses/META_LLAMA_3_COMMUNITY_LICENSE.txt
 Makefile, pyproject.toml, uv.lock, .pre-commit-config.yaml, .secrets.baseline, .github/workflows/ci.yml, .env.example

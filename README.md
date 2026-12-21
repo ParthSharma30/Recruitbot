@@ -70,8 +70,7 @@ package versions, model identifiers (incl. the Ollama digest) and hardware. Proc
 - [docs/PAPER_DEVIATIONS.md](docs/PAPER_DEVIATIONS.md) — every difference between the paper and this code
 - [docs/PAPER_TEXT_SNIPPETS.md](docs/PAPER_TEXT_SNIPPETS.md) — acknowledgments and code-availability text for the paper
 - [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) — checks before publishing a release
-- [PROGRESS.md](PROGRESS.md) — build log per phase; [RECRUITBOT_BUILD_SPEC.md](RECRUITBOT_BUILD_SPEC.md) and
-  [RECRUITBOT_ADDENDUM_SPEC.md](RECRUITBOT_ADDENDUM_SPEC.md) — specification
+- [PROGRESS.md](PROGRESS.md) — build log per phase
 
 ## Repository layout
 

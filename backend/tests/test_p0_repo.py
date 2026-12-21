@@ -20,5 +20,5 @@ def test_lock_file_present():
     assert (ROOT / "uv.lock").is_file()
 
 
-def test_spec_present():
-    assert (ROOT / "RECRUITBOT_BUILD_SPEC.md").is_file()
+def test_build_log_present():
+    assert (ROOT / "PROGRESS.md").is_file()

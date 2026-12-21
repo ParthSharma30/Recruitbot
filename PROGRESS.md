@@ -272,7 +272,7 @@ spec file at the root of the project folder, so the layout of Section 3 starts h
 
 ---
 
-# Phase P12 — Addendum (`RECRUITBOT_ADDENDUM_SPEC.md`)
+# Phase P12 — Addendum
 
 User decisions recorded for P12: licence **Apache-2.0** (chosen by the user after a plain-language explanation);
 the user asked me to create the version tags (local only).

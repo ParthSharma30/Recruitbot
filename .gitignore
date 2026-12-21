@@ -50,3 +50,7 @@ frontend/test-results/
 *.log
 .DS_Store
 Thumbs.db
+
+# internal build specifications (kept locally, not published)
+RECRUITBOT_BUILD_SPEC.md
+RECRUITBOT_ADDENDUM_SPEC.md
