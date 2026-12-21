@@ -17,7 +17,7 @@ licence asks that this phrase be displayed prominently, which the README and the
 > action and impact verbs, hedge and filler lexicons, degree patterns, company gazetteer, JD boilerplate patterns,
 > behavioral question bank), all LLM prompts and their paraphrased variants, the configuration file, the
 > pre-declared hypotheses, the fairness-audit substitution sets, the evaluation and study scripts, and the synthetic
-> test fixtures — is released under the Apache License 2.0 at https://github.com/mainyahakarajahoon/recruitbot and archived at [DOI]. Every reported
+> test fixtures — is released under the Apache License 2.0 at https://github.com/ParthSharma30/recruitbot and archived at [DOI]. Every reported
 > number can be regenerated with `make reproduce`; each result carries its run ID, git commit, configuration hash and
 > the SHA-256 hashes of its input files.
 >
